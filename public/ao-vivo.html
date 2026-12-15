@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script src="/look.js"></script>
 <meta charset="utf-8">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
@@ -13,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0f1115">
 <title>NaNota — notas e acordes em tempo real</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f1115;--panel:#171a21;--panel2:#1e222b;--line:#272c37;--text:#ebe8e3;--muted:#8d95a5;--chord:#f5b43c;--accent:#f5b43c;--sec:#7cc4ff;--ok:#5fd39a;--bad:#ff6b6b}
 *{box-sizing:border-box}
@@ -95,6 +96,7 @@ textarea{width:100%;min-height:120px;background:var(--panel2);color:var(--text);
 .field span.cur{border-color:var(--accent);color:var(--accent)}
 @media (max-width:520px){.row{grid-template-columns:1fr 1fr}.note{font-size:34px}#key{font-size:30px}}
 </style>
+<link rel="stylesheet" href="/look.css">
 </head>
 <body>
 <div class="wrap">
