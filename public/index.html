@@ -1558,100 +1558,111 @@ const PAD_STYLES=[
 const PAD={ctx:null,G:null,voice:null,on:false,used:false};
 function padCfg(){const p=S.prefs.pad||(S.prefs.pad={});if(p.key==null)p.key=7;
   if(!p.mode)p.mode=p.style==='aberto'?'aberto':p.minor?'menor':'maior';
-  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='shimmer';if(p.vol==null)p.vol=.6;if(p.cut==null)p.cut=.72;if(!p.mov)p.mov='suave';if(p.follow==null)p.follow=false;return p}
+  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='shimmer';if(p.vol==null)p.vol=.6;if(p.cut==null||p.v!==3){p.cut=.62;p.v=3}if(!p.mov)p.mov='suave';if(p.follow==null)p.follow=false;return p}
 function padName(){const c=padCfg();return PAD_KEYS[c.key]+(c.mode==='menor'?'m':'')}
 function padRootOf(k){const m=/^([A-G])([#b]?)(m(?!aj))?/.exec(String(k||'').trim());if(!m)return null;let i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];if(m[2]==='#')i++;if(m[2]==='b')i--;return {key:(i+12)%12,minor:!!m[3]}}
 function padApplyRoot(c,r){c.key=r.key;if(c.mode!=='aberto')c.mode=r.minor?'menor':'maior'}
 function padCurSongKey(){try{const np=S.np,set=np&&S.sets[np.setId];const e=set&&npEntry(set,np.cur);return e&&e.key?keyAt(e.key,e.semis):''}catch(e){return ''}}
-/* monta a cadeia: vozes → seco + reverb longo (pré-atraso, graves/agudos aparados) → master → cutoff → compressor → saída */
+/* ===== Motor do pad v3: timbre quente (ondas com agudos já atenuados + várias vozes desafinadas + chorus),
+   reverb longo e escuro, nenhum tom puro agudo (tom puro contínuo soa como microfonia) ===== */
+function padWaves(C){
+  if(C._padW)return C._padW;
+  const mk=(n,amp)=>{const re=new Float32Array(n+1),im=new Float32Array(n+1);for(let h=1;h<=n;h++)im[h]=amp(h);return C.createPeriodicWave(re,im)};
+  C._padW={
+    warm:mk(28,h=>1/Math.pow(h,1.55)),            // "serra" macia (analógico filtrado)
+    soft:mk(16,h=>h%2?1/Math.pow(h,2.1):.18/Math.pow(h,2.4)), // quase triângulo, redondo
+    str:mk(36,h=>1/Math.pow(h,1.25)*(h>12?Math.pow(12/h,1.5):1)), // cordas
+    organ:mk(8,h=>[0,1,.55,.12,.3,.05,.08,0,.06][h]||0)};
+  return C._padW;
+}
 function padGraph(C){
   const G={C};G.master=C.createGain();G.master.gain.value=0;
-  G.cut=C.createBiquadFilter();G.cut.type='lowpass';G.cut.Q.value=.7;G.cut.frequency.value=padCutHz();
-  const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.05;comp.release.value=.6;
-  G.master.connect(G.cut);G.cut.connect(comp);comp.connect(C.destination);
-  const sec=7,len=Math.floor(C.sampleRate*sec),ir=C.createBuffer(2,len,C.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const x=i/len;lp+=((Math.random()*2-1)-lp)*(0.5-0.42*x);d[i]=lp*Math.pow(1-x,2.2)*(i<C.sampleRate*.02?i/(C.sampleRate*.02):1)}}
+  G.cut=C.createBiquadFilter();G.cut.type='lowpass';G.cut.Q.value=.5;G.cut.frequency.value=padCutHz();
+  G.cut2=C.createBiquadFilter();G.cut2.type='lowpass';G.cut2.Q.value=.5;G.cut2.frequency.value=padCutHz(); // 24 dB/oitava: fecha de verdade
+  const shelf=C.createBiquadFilter();shelf.type='highshelf';shelf.frequency.value=3500;shelf.gain.value=-6; // tira o "chiado"
+  const comp=C.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;comp.attack.value=.08;comp.release.value=.8;
+  G.master.connect(G.cut);G.cut.connect(G.cut2);G.cut2.connect(shelf);shelf.connect(comp);comp.connect(C.destination);
+  // reverb: 8 s, escurecendo com o tempo (agudos somem antes dos graves)
+  const sr=C.sampleRate,len=Math.floor(sr*8),ir=C.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const x=i/len;const k=.35*Math.pow(1-x,2)+.02;lp+=((Math.random()*2-1)-lp)*k;d[i]=lp*Math.pow(1-x,1.8)*Math.min(1,i/(sr*.03))*1.6}}
   const conv=C.createConvolver();conv.buffer=ir;
-  const pre=C.createDelay(1);pre.delayTime.value=.06;const hp=C.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;
-  const damp=C.createBiquadFilter();damp.type='lowpass';damp.frequency.value=6500;
+  const pre=C.createDelay(1);pre.delayTime.value=.045;const hp=C.createBiquadFilter();hp.type='highpass';hp.frequency.value=120;
+  const damp=C.createBiquadFilter();damp.type='lowpass';damp.frequency.value=3200;
   G.wet=C.createGain();G.dry=C.createGain();G.wet.connect(pre);pre.connect(hp);hp.connect(conv);conv.connect(damp);damp.connect(G.master);G.dry.connect(G.master);
-  G.shim=C.createGain();G.shim.connect(pre); // camada que vai só para o reverb (brilho)
+  // chorus estéreo (2 atrasos modulados) — é o que deixa o pad largo e "vivo" sem desafinar
+  G.in=C.createGain();G.in.connect(G.dry);G.in.connect(G.wet);
+  const mrg=C.createChannelMerger?C.createChannelMerger(2):null;
+  [[.013,.17,0],[.019,.23,1]].forEach(([dt,rate,ch])=>{const dl=C.createDelay(.1);dl.delayTime.value=dt;const l=C.createOscillator(),lg=C.createGain();l.frequency.value=rate;lg.gain.value=.0035;l.connect(lg);lg.connect(dl.delayTime);l.start();
+    const g=C.createGain();g.gain.value=.55;G.in.connect(dl);dl.connect(g);
+    if(mrg){g.connect(mrg,0,ch)}else{g.connect(G.dry);g.connect(G.wet)}});
+  if(mrg){mrg.connect(G.dry);mrg.connect(G.wet)}
+  G.shim=C.createGain();G.shim.connect(pre); // só no reverb
   return G;
 }
-function padCutHz(c){c=c||padCfg();return 180*Math.pow(70,c.cut)} // 180 Hz (fechado) … 12,6 kHz (aberto)
+function padCutHz(c){c=c||padCfg();return 160*Math.pow(50,c.cut)} // 160 Hz (fechado) … 8 kHz (aberto)
 function padEnsure(){
   if(PAD.ctx)return PAD.ctx;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: toca mesmo no modo silencioso
   const C=new (window.AudioContext||window.webkitAudioContext)();PAD.ctx=C;PAD.G=padGraph(C);return C;
 }
-/* Uma "voz" de pad = base fixa na tônica (tônica, 5ª, 8ª) + vozes de movimento que caminham devagar
-   entre notas da tonalidade (3ª ↔ 2ª ↔ 3ª ↔ 4ª: as tensões sus2/sus4 que resolvem, como nos pads de worship)
-   + brilhos agudos da escala pentatônica que aparecem e somem no reverb. Tudo agendado no relógio do áudio. */
+/* Base fixa na tônica + uma voz que caminha devagar 3ª ↔ 2ª ↔ 3ª ↔ 4ª (sus2/sus4 que resolvem), tudo no mesmo timbre */
 function padVoice(G,c){
-  const C=G.C,st=c.style,t0=C.currentTime;
-  const hz=s=>440*Math.pow(2,(c.key+s-9-12)/12); // s=0: tônica na 3ª oitava
+  const C=G.C,st=c.style,t0=C.currentTime,W=padWaves(C);
+  const hz=s=>440*Math.pow(2,(c.key+s-9-12)/12); // s=0: tônica na 3ª oitava (G3 = 196 Hz)
   const oscs=new Set(),envs=[];
-  const filt=(type,f,q)=>{const b=C.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||.5;return b};
+  const filt=(type,f,q)=>{const b=C.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q==null?.5:q;return b};
   const pan=p=>{if(!C.createStereoPanner)return C.createGain();const x=C.createStereoPanner();x.pan.value=p;return x};
-  const lfo=(freq,amt,param,at)=>{const o=C.createOscillator(),og=C.createGain();o.frequency.value=freq;og.gain.value=amt;o.connect(og);og.connect(param);o.start(at==null?t0:at);oscs.add(o);return o};
-  const LV={shimmer:.62,quente:4.4,atmos:.72,cordas:1.9,profundo:1.3}[st]||1;
-  // barramento principal da voz (entra/sai suave na troca de tom)
-  const g=C.createGain();g.gain.value=0;envs.push(g);const lv=C.createGain();lv.gain.value=LV;g.connect(lv);lv.connect(G.dry);lv.connect(G.wet);
-  const sEnv=C.createGain();sEnv.gain.value=0;envs.push(sEnv);const sLv=C.createGain();sLv.gain.value=LV;sEnv.connect(sLv);sLv.connect(G.shim);
-  let bus,wetAmt=1,dryAmt=.4;
-  if(st==='shimmer'){bus=filt('lowpass',2400,.3);lfo(.04,700,bus.frequency);wetAmt=1.15;dryAmt=.35}
-  else if(st==='quente'){bus=filt('lowpass',700,.7);lfo(.05,260,bus.frequency);wetAmt=.75;dryAmt=.6}
-  else if(st==='atmos'){bus=filt('lowpass',3200,.3);wetAmt=1.2;dryAmt=.3;
-    const n=C.createBufferSource(),nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    n.buffer=nb;n.loop=true;const bp=filt('bandpass',hz(36),1.2),ng=C.createGain();ng.gain.value=.012;n.connect(bp);bp.connect(ng);ng.connect(bus);lfo(.06,.008,ng.gain);n.start(t0);oscs.add(n)}
-  else if(st==='cordas'){bus=filt('lowpass',1500,.6);wetAmt=.9;dryAmt=.45}
-  else{bus=filt('lowpass',480,.6);lfo(.035,140,bus.frequency);wetAmt=.8;dryAmt=.55}
-  bus.connect(g);
-  G.dry.gain.setTargetAtTime(dryAmt,t0,.5);G.wet.gain.setTargetAtTime(wetAmt,t0,.5);
-  // uma nota com o timbre do estilo, com ataque/soltura longos
-  const tone=(s,vol,dest,at,end,att,rel,p)=>{
+  const lfo=(freq,amt,param)=>{const o=C.createOscillator(),og=C.createGain();o.frequency.value=freq;og.gain.value=amt;o.connect(og);og.connect(param);o.start(t0);oscs.add(o);return o};
+  const P={ // timbre, nº de vozes, desafinação (cents), filtro da voz, reverb, seco
+    shimmer:{w:'warm',n:3,det:11,lp:1500,lfo:350,wet:1.1,dry:.45,top:true},
+    quente:{w:'warm',n:5,det:16,lp:850,lfo:220,wet:.75,dry:.7},
+    atmos:{w:'soft',n:3,det:9,lp:1800,lfo:300,wet:1.25,dry:.35,air:true,swell:true},
+    cordas:{w:'str',n:3,det:8,lp:2000,lfo:250,wet:.85,dry:.55,vib:true},
+    profundo:{w:'soft',n:3,det:7,lp:520,lfo:120,wet:.7,dry:.7}}[st]||{};
+  const LV={shimmer:1,quente:1,atmos:1,cordas:1,profundo:1}[st];
+  const g=C.createGain();g.gain.value=0;envs.push(g);const lv=C.createGain();lv.gain.value=LV*(PAD_LV[st]||1);g.connect(lv);lv.connect(G.in);
+  const sEnv=C.createGain();sEnv.gain.value=0;envs.push(sEnv);const sLv=C.createGain();sLv.gain.value=LV*(PAD_LV[st]||1);sEnv.connect(sLv);sLv.connect(G.shim);
+  const bus=filt('lowpass',P.lp,.4),bus2=filt('lowpass',P.lp*1.6,.4);bus.connect(bus2);bus2.connect(g);lfo(.045,P.lfo,bus.frequency);
+  G.dry.gain.setTargetAtTime(P.dry,t0,.5);G.wet.gain.setTargetAtTime(P.wet,t0,.5);
+  if(P.air){ // "ar": ruído bem filtrado e baixo (sem chiado)
+    const n=C.createBufferSource(),nb=C.createBuffer(2,C.sampleRate*3,C.sampleRate);for(let ch=0;ch<2;ch++){const nd=nb.getChannelData(ch);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}
+    n.buffer=nb;n.loop=true;const bp=filt('bandpass',hz(24),.7),lp=filt('lowpass',1800,.4),ng=C.createGain();ng.gain.value=.006;n.connect(bp);bp.connect(lp);lp.connect(ng);ng.connect(G.shim);lfo(.05,.004,ng.gain);n.start(t0);oscs.add(n)}
+  // uma nota: várias vozes desafinadas espalhadas no estéreo
+  const tone=(s,vol,dest,at,end,att,rel,w)=>{
     const e=C.createGain();e.gain.value=0;e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(vol,at+att);
     if(end!=null){e.gain.setValueAtTime(vol,end);e.gain.linearRampToValueAtTime(0,end+rel)}
-    const pn=pan(p||0);e.connect(pn);pn.connect(dest);const f=hz(s);const mine=[];
-    const O=(type,v,det)=>{const o=C.createOscillator(),og=C.createGain();o.type=type;o.frequency.value=f;o.detune.value=det||0;og.gain.value=v;o.connect(og);og.connect(e);o.start(at);if(end!=null)o.stop(end+rel+.2);oscs.add(o);mine.push(o);o.onended=()=>oscs.delete(o);return o};
-    if(st==='shimmer'){O('triangle',.05,-5);O('sine',.06,6)}
-    else if(st==='quente'){[-1,-.5,0,.5,1].forEach(k=>O('sawtooth',.055*(k?0.7:1)/4,k*16))}
-    else if(st==='atmos'){O('sine',.07,-3);const o=O('triangle',.018,4);o.frequency.value=f*2}
-    else if(st==='cordas'){[-9,0,9].forEach((d,k)=>{const o=O('sawtooth',.03,d);const l=C.createOscillator(),lg=C.createGain();l.frequency.value=4.6+k*.4;lg.gain.value=4;l.connect(lg);lg.connect(o.detune);l.start(at);if(end!=null)l.stop(end+rel+.2);oscs.add(l);mine.push(l);l.onended=()=>oscs.delete(l)})}
-    else {O('triangle',.09,-4);O('sawtooth',.025,5)}
+    e.connect(dest);const f=hz(s),mine=[],n=P.n;
+    for(let k=0;k<n;k++){const x=n>1?k/(n-1)*2-1:0;const o=C.createOscillator(),og=C.createGain(),pn=pan(x*.8);
+      o.setPeriodicWave(W[w||P.w]);o.frequency.value=f;o.detune.value=x*P.det+(Math.random()-.5)*2;og.gain.value=1/n*(x?0.85:1);
+      o.connect(og);og.connect(pn);pn.connect(e);o.start(at+Math.random()*.08);if(end!=null)o.stop(end+rel+.2);oscs.add(o);mine.push(o);o.onended=()=>oscs.delete(o);
+      if(P.vib){const l=C.createOscillator(),lg=C.createGain();l.frequency.value=4.8+k*.37;lg.gain.value=5;l.connect(lg);lg.connect(o.detune);l.start(at);if(end!=null)l.stop(end+rel+.2);oscs.add(l);mine.push(l)}}
     e.mine=mine;return e;
   };
-  // base fixa (tônica)
-  const base={shimmer:[[0,1],[7,.8],[12,.7]],quente:[[-12,.55],[0,1],[7,.75],[12,.5]],atmos:[[0,1],[7,.8],[12,.7],[19,.45]],cordas:[[-12,.5],[0,.9],[7,.8],[12,.7]],profundo:[[-24,.7],[-12,1],[-5,.7],[0,.6]]}[st];
-  base.forEach(([s,v],i)=>tone(s,v,bus,t0,null,.01,0,-.4+i*.25));
-  // caminhos de movimento
-  const mode=c.mode,mov=c.mov||'suave',oct=st==='profundo'?0:12;
-  const pathA=mode==='maior'?[4,2,4,5]:mode==='menor'?[3,2,3,5]:[2,5,2,7];
-  const pathB=mode==='maior'?[19,21,19,24]:mode==='menor'?[19,22,19,24]:[19,21,19,26];
-  const penta=mode==='maior'?[0,2,4,7,9]:mode==='menor'?[0,3,5,7,10]:[0,2,5,7];
-  const R={parado:null,suave:{step:[9,14],xf:4,sh:[8,14],b:false},vivo:{step:[5,8],xf:3,sh:[4,7],b:true}}[mov];
+  const third=c.mode==='menor'?3:c.mode==='maior'?4:null;
+  const base={shimmer:[[-12,.55],[0,.8],[7,.6],[12,.45]],quente:[[-12,.6],[0,.8],[7,.6],[12,.4]],atmos:[[-12,.4],[0,.75],[7,.65],[12,.45]],
+    cordas:[[-12,.5],[0,.75],[7,.6],[12,.45]],profundo:[[-24,.55],[-12,.8],[-5,.5],[0,.45]]}[st];
+  base.forEach(([s,v])=>tone(s,v*.22,bus,t0,null,.01,0));
+  if(P.swell){[[0,.13],[7,.11]].forEach(([s,a],i)=>{const sw=tone(s+12,.0001,bus,t0,null,.01,0);sw.gain.cancelScheduledValues(t0);sw.gain.value=0;lfo(.035+i*.02,a*.22,sw.gain)})}
+  const mov=c.mov||'suave',oct=st==='profundo'?0:12;
+  const pathA=c.mode==='maior'?[4,2,4,5]:c.mode==='menor'?[3,2,3,5]:[2,5,2,7];
+  const pathB=c.mode==='maior'?[7,9,7,11]:c.mode==='menor'?[7,10,7,8]:[7,9,7,12];
+  const R={parado:null,suave:{step:[10,15],xf:5},vivo:{step:[6,9],xf:4,b:true}}[mov];
   const rnd=(a,b)=>a+Math.random()*(b-a);
-  const V={g,envs,oscs,dead:false};
-  if(!R){ // parado: a 3ª (ou a 9ª) fica fixa
-    tone(oct+pathA[0],.5,bus,t0,null,.01,0,.3);
-    V.sched=()=>{};return V;
-  }
-  const lines=[{path:pathA,vol:.55,i:0,next:t0,cur:null,p:.35}];if(R.b)lines.push({path:pathB,vol:.32,i:0,next:t0+rnd(2,5),cur:null,p:-.35});
-  let shNext=t0+rnd(2,5);
-  V.sched=(until)=>{
-    if(V.dead)return;
-    lines.forEach(L=>{while(L.next<until){
-      const at=L.next,s=(L===lines[0]?oct:0)+L.path[L.i%L.path.length];L.i++;
-      if(L.cur){const o=L.cur;o.gain.cancelScheduledValues(at);o.gain.setValueAtTime(L.vol,at);o.gain.linearRampToValueAtTime(0,at+R.xf);o.mine.forEach(x=>{try{x.stop(at+R.xf+.3)}catch(_){}})}
-      L.cur=tone(s,L.vol,bus,at,null,R.xf,0,L.p);
-      L.next=at+rnd(R.step[0],R.step[1]);
-    }});
-    while(shNext<until){const at=shNext,s=(Math.random()<.6?24:36)+penta[Math.floor(Math.random()*penta.length)],d=rnd(3,6);
-      tone(s,rnd(.25,.45),sEnv,at,at+d,2.5,4,rnd(-.7,.7));
-      shNext=at+rnd(R.sh[0],R.sh[1])}
+  const V={g,envs,oscs,dead:false,sched:()=>{}};
+  const mVol=.085;
+  if(!R){tone(oct+(third==null?2:third),mVol,bus,t0,null,.01,0);return V}
+  const lines=[{path:pathA,o:oct,vol:mVol,i:0,next:t0,cur:null}];if(R.b)lines.push({path:pathB,o:oct,vol:mVol*.7,i:0,next:t0+rnd(3,6),cur:null});
+  V.sched=(until)=>{if(V.dead)return;
+    lines.forEach(L=>{while(L.next<until){const at=L.next,s=L.o+L.path[L.i%L.path.length];L.i++;
+      if(L.cur){const o=L.cur;o.gain.cancelScheduledValues(at);o.gain.setValueAtTime(L.vol,at);o.gain.linearRampToValueAtTime(0,at+R.xf);o.mine.forEach(x=>{try{x.stop(at+R.xf+.3)}catch(_){}});
+        if(o.sh){const q=o.sh;q.gain.cancelScheduledValues(at);q.gain.setValueAtTime(L.vol*.28,at);q.gain.linearRampToValueAtTime(0,at+R.xf);q.mine.forEach(x=>{try{x.stop(at+R.xf+.3)}catch(_){}})}}
+      L.cur=tone(s,L.vol,bus,at,null,R.xf,0);
+      if(P.top)L.cur.sh=tone(s+12,L.vol*.28,sEnv,at,null,R.xf+1.5,0,'soft'); // shimmer: a mesma nota uma oitava acima, só no reverb
+      L.next=at+rnd(R.step[0],R.step[1])}});
   };
   return V;
 }
+const PAD_LV={shimmer: 0.376, quente: 0.519, atmos: 0.324, cordas: 0.452, profundo: 0.484};
 function padStopVoice(v,fade){if(!v)return;v.dead=true;clearInterval(v.timer);const C=PAD.ctx,t=C.currentTime;v.envs.forEach(e=>{e.gain.cancelScheduledValues(t);e.gain.setValueAtTime(e.gain.value,t);e.gain.linearRampToValueAtTime(0,t+fade)});v.oscs.forEach(o=>{try{o.stop(t+fade+.1)}catch(e){}});setTimeout(()=>{v.envs.forEach(e=>{try{e.disconnect()}catch(x){}})},(fade+.3)*1000)}
 function padStart(){
   const C=padEnsure();if(C.state==='suspended')C.resume();
@@ -1660,7 +1671,7 @@ function padStart(){
   v.sched(t+6);v.timer=setInterval(()=>v.sched(C.currentTime+6),1500);
   padStopVoice(old,att);padVolume();padCut();PAD.on=true;PAD.used=true;padRefresh();
 }
-function padCut(){if(!PAD.G)return;PAD.G.cut.frequency.setTargetAtTime(padCutHz(),PAD.ctx.currentTime,.12)}
+function padCut(){if(!PAD.G)return;const t=PAD.ctx.currentTime,f=padCutHz();PAD.G.cut.frequency.setTargetAtTime(f,t,.12);PAD.G.cut2.frequency.setTargetAtTime(f,t,.12)}
 function padPause(){if(!PAD.on)return;padStopVoice(PAD.voice,2);PAD.voice=null;PAD.on=false;padRefresh()}
 function padToggle(){PAD.on?padPause():padStart()}
 function padVolume(){if(!PAD.G)return;const t=PAD.ctx.currentTime,m=PAD.G.master.gain;m.cancelScheduledValues(t);m.setTargetAtTime(padCfg().vol*2.6,t,.08)}
