@@ -291,6 +291,7 @@ textarea.code{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:
 .padsong{margin-top:8px;width:100%;justify-content:center}
 .padvol{width:100%;accent-color:var(--accent)}
 .padfol{margin-top:12px;font-size:14px}
+.padends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}.padcutv{text-transform:none;letter-spacing:0;font-family:'JetBrains Mono',monospace;color:var(--accent);margin-left:6px}
 .np-foot{display:flex;border-top:1px solid var(--line);background:var(--panel)}
 .np-foot button{flex:1;background:none;border:none;padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
 .np-foot button+button{border-left:1px solid var(--line);justify-content:flex-end;text-align:right}
@@ -1557,88 +1558,113 @@ const PAD_STYLES=[
 const PAD={ctx:null,G:null,voice:null,on:false,used:false};
 function padCfg(){const p=S.prefs.pad||(S.prefs.pad={});if(p.key==null)p.key=7;
   if(!p.mode)p.mode=p.style==='aberto'?'aberto':p.minor?'menor':'maior';
-  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='shimmer';if(p.vol==null)p.vol=.6;if(p.follow==null)p.follow=false;return p}
+  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='shimmer';if(p.vol==null)p.vol=.6;if(p.cut==null)p.cut=.72;if(!p.mov)p.mov='suave';if(p.follow==null)p.follow=false;return p}
 function padName(){const c=padCfg();return PAD_KEYS[c.key]+(c.mode==='menor'?'m':'')}
 function padRootOf(k){const m=/^([A-G])([#b]?)(m(?!aj))?/.exec(String(k||'').trim());if(!m)return null;let i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];if(m[2]==='#')i++;if(m[2]==='b')i--;return {key:(i+12)%12,minor:!!m[3]}}
 function padApplyRoot(c,r){c.key=r.key;if(c.mode!=='aberto')c.mode=r.minor?'menor':'maior'}
 function padCurSongKey(){try{const np=S.np,set=np&&S.sets[np.setId];const e=set&&npEntry(set,np.cur);return e&&e.key?keyAt(e.key,e.semis):''}catch(e){return ''}}
-/* monta a cadeia: vozes → seco + reverb longo (com pré-atraso e graves/agudos aparados) → compressor → saída */
+/* monta a cadeia: vozes → seco + reverb longo (pré-atraso, graves/agudos aparados) → master → cutoff → compressor → saída */
 function padGraph(C){
   const G={C};G.master=C.createGain();G.master.gain.value=0;
+  G.cut=C.createBiquadFilter();G.cut.type='lowpass';G.cut.Q.value=.7;G.cut.frequency.value=padCutHz();
   const comp=C.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;comp.attack.value=.05;comp.release.value=.6;
-  G.master.connect(comp);comp.connect(C.destination);
+  G.master.connect(G.cut);G.cut.connect(comp);comp.connect(C.destination);
   const sec=7,len=Math.floor(C.sampleRate*sec),ir=C.createBuffer(2,len,C.sampleRate);
   for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let lp=0;for(let i=0;i<len;i++){const x=i/len;lp+=((Math.random()*2-1)-lp)*(0.5-0.42*x);d[i]=lp*Math.pow(1-x,2.2)*(i<C.sampleRate*.02?i/(C.sampleRate*.02):1)}}
   const conv=C.createConvolver();conv.buffer=ir;
   const pre=C.createDelay(1);pre.delayTime.value=.06;const hp=C.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;
   const damp=C.createBiquadFilter();damp.type='lowpass';damp.frequency.value=6500;
   G.wet=C.createGain();G.dry=C.createGain();G.wet.connect(pre);pre.connect(hp);hp.connect(conv);conv.connect(damp);damp.connect(G.master);G.dry.connect(G.master);
-  G.shim=C.createGain();G.shim.connect(pre); // camada que vai só para o reverb (o "shimmer")
+  G.shim=C.createGain();G.shim.connect(pre); // camada que vai só para o reverb (brilho)
   return G;
 }
+function padCutHz(c){c=c||padCfg();return 180*Math.pow(70,c.cut)} // 180 Hz (fechado) … 12,6 kHz (aberto)
 function padEnsure(){
   if(PAD.ctx)return PAD.ctx;
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: toca mesmo no modo silencioso
   const C=new (window.AudioContext||window.webkitAudioContext)();PAD.ctx=C;PAD.G=padGraph(C);return C;
 }
+/* Uma "voz" de pad = base fixa na tônica (tônica, 5ª, 8ª) + vozes de movimento que caminham devagar
+   entre notas da tonalidade (3ª ↔ 2ª ↔ 3ª ↔ 4ª: as tensões sus2/sus4 que resolvem, como nos pads de worship)
+   + brilhos agudos da escala pentatônica que aparecem e somem no reverb. Tudo agendado no relógio do áudio. */
 function padVoice(G,c){
-  const C=G.C,st=c.style,t=C.currentTime;
+  const C=G.C,st=c.style,t0=C.currentTime;
   const hz=s=>440*Math.pow(2,(c.key+s-9-12)/12); // s=0: tônica na 3ª oitava
-  const th=c.mode==='menor'?3:c.mode==='maior'?4:null; // aberto = sem terça
-  const g=C.createGain();g.gain.value=0;const oscs=[];const envs=[g];
-  const LV={shimmer:.62,quente:4.4,atmos:.72,cordas:1.9,profundo:1.3}[st]||1,lv=C.createGain();lv.gain.value=LV;
-  const env2=()=>{const e=C.createGain(),l2=C.createGain();e.gain.value=0;l2.gain.value=LV;e.connect(l2);l2.connect(G.shim);envs.push(e);return e};
-  const lfo=(freq,amt,param,ph)=>{const o=C.createOscillator(),og=C.createGain();o.frequency.value=freq;og.gain.value=amt;o.connect(og);og.connect(param);o.start(t+(ph||0));oscs.push(o)};
+  const oscs=new Set(),envs=[];
   const filt=(type,f,q)=>{const b=C.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q||.5;return b};
-  const pan=(p)=>{if(!C.createStereoPanner){const x=C.createGain();return x}const x=C.createStereoPanner();x.pan.value=p;return x};
-  const osc=(type,f,vol,det,dest,p)=>{const o=C.createOscillator(),og=C.createGain();o.type=type;o.frequency.value=f;o.detune.value=det||0;og.gain.value=vol;const pn=pan(p||0);o.connect(og);og.connect(pn);pn.connect(dest);o.start(t+Math.random()*.05);oscs.push(o);return o};
-  const supersaw=(f,vol,dest,spread)=>{[-1,-.5,0,.5,1].forEach(k=>osc('sawtooth',f,vol*(k?0.7:1)/4,k*(spread||14),dest,k*.7))};
-  const notes=(arr)=>arr.filter(x=>x[0]!==null);
-  const T=th==null?null:th;
-  let wetAmt=1,dryAmt=.4;
-  if(st==='shimmer'){
-    const lp=filt('lowpass',2400,.3);lp.connect(g);lfo(.04,700,lp.frequency);
-    notes([[0,1],[7,.8],[12,.7],[T==null?null:12+T,.35],[19,.4]]).forEach(([s,v],i)=>{osc('triangle',hz(s),v*.05,-5,lp,-.4+i*.2);osc('sine',hz(s),v*.06,6,lp,.4-i*.2)});
-    // brilho: oitavas acima, só no reverb, respirando devagar
-    const sh=C.createGain();sh.gain.value=.9;sh.connect(env2());lfo(.09,.35,sh.gain);
-    [[24,.5],[31,.35],[36,.3],[T==null?43:36+T,.12]].forEach(([s,v],i)=>osc('sine',hz(s),v*.04,i%2?4:-4,sh,i%2?.6:-.6));
-    wetAmt=1.15;dryAmt=.35;
-  }else if(st==='quente'){
-    const lp=filt('lowpass',650,.7);lp.connect(g);lfo(.05,260,lp.frequency);
-    notes([[-12,.55],[0,1],[7,.75],[12,.5],[T==null?null:12+T,.4],[14,.32]]).forEach(([s,v])=>supersaw(hz(s),v*.055,lp,16));
-    wetAmt=.75;dryAmt=.6;
-  }else if(st==='atmos'){
-    const lp=filt('lowpass',3200,.3);lp.connect(g);
-    // camadas que sobem e descem em tempos diferentes
-    notes([[0,1],[7,.8],[12,.7],[14,.45],[T==null?null:12+T,.3],[19,.45]]).forEach(([s,v],i)=>{const lg=C.createGain();lg.gain.value=.7;lg.connect(lp);lfo(.03+i*.011,.3,lg.gain,i*.7);osc('sine',hz(s),v*.07,-3,lg,-.5+i*.2);osc('triangle',hz(s+12),v*.018,4,lg,.5-i*.2)});
-    // ar: ruído filtrado bem baixinho
+  const pan=p=>{if(!C.createStereoPanner)return C.createGain();const x=C.createStereoPanner();x.pan.value=p;return x};
+  const lfo=(freq,amt,param,at)=>{const o=C.createOscillator(),og=C.createGain();o.frequency.value=freq;og.gain.value=amt;o.connect(og);og.connect(param);o.start(at==null?t0:at);oscs.add(o);return o};
+  const LV={shimmer:.62,quente:4.4,atmos:.72,cordas:1.9,profundo:1.3}[st]||1;
+  // barramento principal da voz (entra/sai suave na troca de tom)
+  const g=C.createGain();g.gain.value=0;envs.push(g);const lv=C.createGain();lv.gain.value=LV;g.connect(lv);lv.connect(G.dry);lv.connect(G.wet);
+  const sEnv=C.createGain();sEnv.gain.value=0;envs.push(sEnv);const sLv=C.createGain();sLv.gain.value=LV;sEnv.connect(sLv);sLv.connect(G.shim);
+  let bus,wetAmt=1,dryAmt=.4;
+  if(st==='shimmer'){bus=filt('lowpass',2400,.3);lfo(.04,700,bus.frequency);wetAmt=1.15;dryAmt=.35}
+  else if(st==='quente'){bus=filt('lowpass',700,.7);lfo(.05,260,bus.frequency);wetAmt=.75;dryAmt=.6}
+  else if(st==='atmos'){bus=filt('lowpass',3200,.3);wetAmt=1.2;dryAmt=.3;
     const n=C.createBufferSource(),nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-    n.buffer=nb;n.loop=true;const bp=filt('bandpass',hz(36),1.2),ng=C.createGain();ng.gain.value=.012;n.connect(bp);bp.connect(ng);ng.connect(lp);lfo(.06,.008,ng.gain);n.start(t);oscs.push(n);
-    wetAmt=1.2;dryAmt=.3;
-  }else if(st==='cordas'){
-    const lp=filt('lowpass',1500,.6);lp.connect(g);const pk=filt('peaking',900,.8);pk.gain.value=-4;pk.connect(lp);
-    notes([[-12,.5],[0,.9],[7,.8],[12,.7],[T==null?null:12+T,.55],[19,.4]]).forEach(([s,v],i)=>{[-9,0,9].forEach((d,k)=>{const o=osc('sawtooth',hz(s),v*.03,d,pk,(k-1)*.6);lfo(4.6+k*.4+i*.1,4,o.detune)})});
-    wetAmt=.9;dryAmt=.45;
-  }else{ // profundo
-    const lp=filt('lowpass',480,.6);lp.connect(g);lfo(.035,140,lp.frequency);
-    notes([[-24,.7],[-12,1],[-5,.7],[0,.6],[T==null?null:T,.25]]).forEach(([s,v],i)=>{osc('triangle',hz(s),v*.09,-4,lp,-.3+i*.15);osc('sawtooth',hz(s),v*.025,5,lp,.3-i*.15)});
-    const sh=C.createGain();sh.gain.value=.5;sh.connect(env2());[[12,.4],[19,.3]].forEach(([s,v])=>osc('sine',hz(s),v*.03,0,sh));
-    wetAmt=.8;dryAmt=.55;
+    n.buffer=nb;n.loop=true;const bp=filt('bandpass',hz(36),1.2),ng=C.createGain();ng.gain.value=.012;n.connect(bp);bp.connect(ng);ng.connect(bus);lfo(.06,.008,ng.gain);n.start(t0);oscs.add(n)}
+  else if(st==='cordas'){bus=filt('lowpass',1500,.6);wetAmt=.9;dryAmt=.45}
+  else{bus=filt('lowpass',480,.6);lfo(.035,140,bus.frequency);wetAmt=.8;dryAmt=.55}
+  bus.connect(g);
+  G.dry.gain.setTargetAtTime(dryAmt,t0,.5);G.wet.gain.setTargetAtTime(wetAmt,t0,.5);
+  // uma nota com o timbre do estilo, com ataque/soltura longos
+  const tone=(s,vol,dest,at,end,att,rel,p)=>{
+    const e=C.createGain();e.gain.value=0;e.gain.setValueAtTime(0,at);e.gain.linearRampToValueAtTime(vol,at+att);
+    if(end!=null){e.gain.setValueAtTime(vol,end);e.gain.linearRampToValueAtTime(0,end+rel)}
+    const pn=pan(p||0);e.connect(pn);pn.connect(dest);const f=hz(s);const mine=[];
+    const O=(type,v,det)=>{const o=C.createOscillator(),og=C.createGain();o.type=type;o.frequency.value=f;o.detune.value=det||0;og.gain.value=v;o.connect(og);og.connect(e);o.start(at);if(end!=null)o.stop(end+rel+.2);oscs.add(o);mine.push(o);o.onended=()=>oscs.delete(o);return o};
+    if(st==='shimmer'){O('triangle',.05,-5);O('sine',.06,6)}
+    else if(st==='quente'){[-1,-.5,0,.5,1].forEach(k=>O('sawtooth',.055*(k?0.7:1)/4,k*16))}
+    else if(st==='atmos'){O('sine',.07,-3);const o=O('triangle',.018,4);o.frequency.value=f*2}
+    else if(st==='cordas'){[-9,0,9].forEach((d,k)=>{const o=O('sawtooth',.03,d);const l=C.createOscillator(),lg=C.createGain();l.frequency.value=4.6+k*.4;lg.gain.value=4;l.connect(lg);lg.connect(o.detune);l.start(at);if(end!=null)l.stop(end+rel+.2);oscs.add(l);mine.push(l);l.onended=()=>oscs.delete(l)})}
+    else {O('triangle',.09,-4);O('sawtooth',.025,5)}
+    e.mine=mine;return e;
+  };
+  // base fixa (tônica)
+  const base={shimmer:[[0,1],[7,.8],[12,.7]],quente:[[-12,.55],[0,1],[7,.75],[12,.5]],atmos:[[0,1],[7,.8],[12,.7],[19,.45]],cordas:[[-12,.5],[0,.9],[7,.8],[12,.7]],profundo:[[-24,.7],[-12,1],[-5,.7],[0,.6]]}[st];
+  base.forEach(([s,v],i)=>tone(s,v,bus,t0,null,.01,0,-.4+i*.25));
+  // caminhos de movimento
+  const mode=c.mode,mov=c.mov||'suave',oct=st==='profundo'?0:12;
+  const pathA=mode==='maior'?[4,2,4,5]:mode==='menor'?[3,2,3,5]:[2,5,2,7];
+  const pathB=mode==='maior'?[19,21,19,24]:mode==='menor'?[19,22,19,24]:[19,21,19,26];
+  const penta=mode==='maior'?[0,2,4,7,9]:mode==='menor'?[0,3,5,7,10]:[0,2,5,7];
+  const R={parado:null,suave:{step:[9,14],xf:4,sh:[8,14],b:false},vivo:{step:[5,8],xf:3,sh:[4,7],b:true}}[mov];
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const V={g,envs,oscs,dead:false};
+  if(!R){ // parado: a 3ª (ou a 9ª) fica fixa
+    tone(oct+pathA[0],.5,bus,t0,null,.01,0,.3);
+    V.sched=()=>{};return V;
   }
-  g.connect(lv);lv.connect(G.dry);lv.connect(G.wet);
-  G.dry.gain.setTargetAtTime(dryAmt,t,.5);G.wet.gain.setTargetAtTime(wetAmt,t,.5);
-  return {g,oscs,envs};
+  const lines=[{path:pathA,vol:.55,i:0,next:t0,cur:null,p:.35}];if(R.b)lines.push({path:pathB,vol:.32,i:0,next:t0+rnd(2,5),cur:null,p:-.35});
+  let shNext=t0+rnd(2,5);
+  V.sched=(until)=>{
+    if(V.dead)return;
+    lines.forEach(L=>{while(L.next<until){
+      const at=L.next,s=(L===lines[0]?oct:0)+L.path[L.i%L.path.length];L.i++;
+      if(L.cur){const o=L.cur;o.gain.cancelScheduledValues(at);o.gain.setValueAtTime(L.vol,at);o.gain.linearRampToValueAtTime(0,at+R.xf);o.mine.forEach(x=>{try{x.stop(at+R.xf+.3)}catch(_){}})}
+      L.cur=tone(s,L.vol,bus,at,null,R.xf,0,L.p);
+      L.next=at+rnd(R.step[0],R.step[1]);
+    }});
+    while(shNext<until){const at=shNext,s=(Math.random()<.6?24:36)+penta[Math.floor(Math.random()*penta.length)],d=rnd(3,6);
+      tone(s,rnd(.25,.45),sEnv,at,at+d,2.5,4,rnd(-.7,.7));
+      shNext=at+rnd(R.sh[0],R.sh[1])}
+  };
+  return V;
 }
-function padStopVoice(v,fade){if(!v)return;const C=PAD.ctx,t=C.currentTime;v.envs.forEach(e=>{e.gain.cancelScheduledValues(t);e.gain.setValueAtTime(e.gain.value,t);e.gain.linearRampToValueAtTime(0,t+fade)});v.oscs.forEach(o=>{try{o.stop(t+fade+.1)}catch(e){}});setTimeout(()=>{v.envs.forEach(e=>{try{e.disconnect()}catch(x){}})},(fade+.3)*1000)}
+function padStopVoice(v,fade){if(!v)return;v.dead=true;clearInterval(v.timer);const C=PAD.ctx,t=C.currentTime;v.envs.forEach(e=>{e.gain.cancelScheduledValues(t);e.gain.setValueAtTime(e.gain.value,t);e.gain.linearRampToValueAtTime(0,t+fade)});v.oscs.forEach(o=>{try{o.stop(t+fade+.1)}catch(e){}});setTimeout(()=>{v.envs.forEach(e=>{try{e.disconnect()}catch(x){}})},(fade+.3)*1000)}
 function padStart(){
   const C=padEnsure();if(C.state==='suspended')C.resume();
-  const t=C.currentTime,old=PAD.voice;PAD.voice=padVoice(PAD.G,padCfg());
-  const att=3;PAD.voice.envs.forEach(e=>{e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+att)});
-  padStopVoice(old,att);padVolume();PAD.on=true;PAD.used=true;padRefresh();
+  const t=C.currentTime,old=PAD.voice,v=padVoice(PAD.G,padCfg());PAD.voice=v;
+  const att=3;v.envs.forEach(e=>{e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+att)});
+  v.sched(t+6);v.timer=setInterval(()=>v.sched(C.currentTime+6),1500);
+  padStopVoice(old,att);padVolume();padCut();PAD.on=true;PAD.used=true;padRefresh();
 }
+function padCut(){if(!PAD.G)return;PAD.G.cut.frequency.setTargetAtTime(padCutHz(),PAD.ctx.currentTime,.12)}
 function padPause(){if(!PAD.on)return;padStopVoice(PAD.voice,2);PAD.voice=null;PAD.on=false;padRefresh()}
 function padToggle(){PAD.on?padPause():padStart()}
 function padVolume(){if(!PAD.G)return;const t=PAD.ctx.currentTime,m=PAD.G.master.gain;m.cancelScheduledValues(t);m.setTargetAtTime(padCfg().vol*2.6,t,.08)}
+function padCutLabel(c){const f=padCutHz(c);return f>=1000?(f/1000).toFixed(1).replace('.',',')+' kHz':Math.round(f)+' Hz'}
 function padChanged(){try{savePrefs()}catch(e){}if(PAD.on)padStart();else padRefresh()}
 function padFollowSong(){const c=padCfg();if(!c.follow||!PAD.on)return;const r=padRootOf(padCurSongKey());if(!r)return;const k=c.key,m=c.mode;padApplyRoot(c,r);if(c.key===k&&c.mode===m)return;padChanged()}
 function padBtnHTML(){
@@ -1658,10 +1684,15 @@ function padSheetBody(){
     <div class="padkeys">${PAD_KEYS.map((k,i)=>`<button data-pad="key" data-i="${i}" class="${i===c.key?'on':''}">${k}</button>`).join('')}</div>
     <div class="padseg">${[['maior','Maior'],['menor','Menor'],['aberto','Sem terça']].map(([m,nm])=>`<button data-pad="mode" data-m="${m}" class="${c.mode===m?'on':''}">${nm}</button>`).join('')}</div>
     ${sk?`<button class="btn sm padsong" data-pad="song">Usar o tom da música atual (${esc(sk)})</button>`:''}
-    <div class="padlab">Estilo</div>
-    <div class="padstyles">${PAD_STYLES.map(([id,nm,d])=>`<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}"><b>${nm}</b><small>${esc(d)}</small></button>`).join('')}</div>
+    <div class="padlab">Movimento</div>
+    <div class="padseg">${[['parado','Parado'],['suave','Suave'],['vivo','Vivo']].map(([m,nm])=>`<button data-pad="mov" data-m="${m}" class="${c.mov===m?'on':''}">${nm}</button>`).join('')}</div>
+    <div class="padlab">Cutoff <span class="padcutv">${padCutLabel(c)}</span></div>
+    <input type="range" min="0" max="100" value="${Math.round(c.cut*100)}" data-pad="cut" class="padvol">
+    <div class="padends"><span>Fechado · mais grave</span><span>Aberto · mais agudo</span></div>
     <div class="padlab">Volume</div>
     <input type="range" min="0" max="100" value="${Math.round(c.vol*100)}" data-pad="vol" class="padvol">
+    <div class="padlab">Estilo</div>
+    <div class="padstyles">${PAD_STYLES.map(([id,nm,d])=>`<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}"><b>${nm}</b><small>${esc(d)}</small></button>`).join('')}</div>
     <label class="chk padfol"><input type="checkbox" data-pad="follow" ${c.follow?'checked':''}> Mudar o tom do pad junto com a música do repertório</label>`;
 }
 function padOpen(){
@@ -1681,10 +1712,11 @@ function padOpen(){
     if(a==='key'){c.key=+b.dataset.i;return go()}
     if(a==='mode'){c.mode=b.dataset.m;return padChanged()}
     if(a==='style'){c.style=b.dataset.s;return go()}
+    if(a==='mov'){c.mov=b.dataset.m;return padChanged()}
     if(a==='song'){const r=padRootOf(padCurSongKey());if(r){padApplyRoot(c,r);go()}}
   });
-  ov.addEventListener('input',e=>{if(e.target.dataset.pad==='vol'){padCfg().vol=e.target.value/100;padVolume()}});
-  ov.addEventListener('change',e=>{const a=e.target.dataset.pad;if(a==='vol')try{savePrefs()}catch(x){};if(a==='follow'){padCfg().follow=e.target.checked;try{savePrefs()}catch(x){};padFollowSong()}});
+  ov.addEventListener('input',e=>{const a=e.target.dataset.pad;if(a==='vol'){padCfg().vol=e.target.value/100;padVolume()}if(a==='cut'){const c=padCfg();c.cut=e.target.value/100;padCut();const l=ov.querySelector('.padcutv');if(l)l.textContent=padCutLabel(c)}});
+  ov.addEventListener('change',e=>{const a=e.target.dataset.pad;if(a==='vol'||a==='cut')try{savePrefs()}catch(x){};if(a==='follow'){padCfg().follow=e.target.checked;try{savePrefs()}catch(x){};padFollowSong()}});
 }
 function renderNoPlay(){
   const np=S.np,set=S.sets[np.setId];if(!set){S.view='sets';return render()}
