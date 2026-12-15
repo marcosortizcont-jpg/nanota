@@ -292,6 +292,15 @@ textarea.code{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:
 .padvol{width:100%;accent-color:var(--accent)}
 .padfol{margin-top:12px;font-size:14px}
 .padsub{font-size:11px;color:var(--muted);margin:8px 0 0;text-transform:uppercase;letter-spacing:.08em}
+.padmem{font-size:13px;color:var(--muted);margin-top:8px}.padmem .lnk{background:none;border:none;color:var(--accent);font:inherit;font-weight:700;padding:0 4px;cursor:pointer}
+.padpage .padbody{max-width:560px;margin:0 auto}.padhero .h-hi{display:flex;gap:10px;align-items:center}.padhero .h-hi svg{width:28px;height:28px;flex:none}.padhero{padding-bottom:22px}
+#padMini .pm-info svg{width:20px;height:20px;flex:none}#padMini .pm-info span{white-space:nowrap}
+.padpage .padplay{width:72px;height:72px;font-size:24px}.padpage .padnm{font-size:24px}
+#padMini{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:99px;padding:5px 5px 5px 8px;max-width:calc(100% - 24px)}
+@media (min-width:641px){#padMini{bottom:20px;left:auto;right:20px;transform:none}}
+#padMini .pm-info{display:flex;align-items:center;gap:9px;background:none;border:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;padding:2px 6px}
+#padMini .pm-info span{display:flex;flex-direction:column;line-height:1.15}#padMini b{font-size:14px}#padMini small{font-size:11px;color:var(--muted)}
+#padMini .pm-t{width:40px;height:40px;border-radius:50%;border:none;background:var(--panel2);color:var(--text);font-size:14px;flex:none}#padMini .pm-t.on{background:var(--accent);color:var(--accentText)}
 .padends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}.padcutv{text-transform:none;letter-spacing:0;font-family:'JetBrains Mono',monospace;color:var(--accent);margin-left:6px}
 .np-foot{display:flex;border-top:1px solid var(--line);background:var(--panel)}
 .np-foot button{flex:1;background:none;border:none;padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
@@ -1041,7 +1050,8 @@ function heroHTML(kind){
       <button class="qa" data-act="tab-library"><i>${IC.music}</i><span>Músicas</span></button>`
     :`<button class="qa main" data-act="new-song"><i>${IC.plus}</i><span>Nova música</span></button>
       <button class="qa" data-act="import-song"><i>${IC.import}</i><span>Importar</span></button>
-      <button class="qa" data-act="tab-sets"><i>${IC.list}</i><span>Repertórios</span></button>`;
+      <button class="qa" data-act="tab-sets"><i>${IC.list}</i><span>Repertórios</span></button>
+      <button class="qa" data-act="tab-pad"><i>${IC.wave}</i><span>Pad</span></button>`;
   return `<section class="hero"><div class="h-hi">${hi}${fn?', '+esc(fn):''}</div>
     <div class="h-sub">${nS} música${nS===1?'':'s'} · ${nR} repertório${nR===1?'':'s'}</div>
     <div class="h-acts">${acts}${site?`<a class="qa" href="/ao-vivo.html"><i>${IC.mic}</i><span>Ao vivo</span></a><a class="qa" href="/separar.html"><i>${IC.sliders}</i><span>Separar</span></a>`:''}</div></section>`;
@@ -1050,14 +1060,15 @@ function bottomNav(active){
   const site=typeof API_MODE!=='undefined'&&API_MODE,me=typeof ME!=='undefined'&&ME;
   return `<nav class="bnav"><button data-act="tab-library" class="${active==='library'?'act':''}">${IC.music}<span>Músicas</span></button>
     <button data-act="tab-sets" class="${active==='sets'?'act':''}">${IC.list}<span>Repertórios</span></button>
-    ${site?`<a href="/ao-vivo.html">${IC.mic}<span>Ao vivo</span></a><a href="/separar.html">${IC.sliders}<span>Separar</span></a>`:''}
+    <button data-act="tab-pad" class="${active==='pad'?'act':''}">${IC.wave}<span>Pad</span></button>
+    ${site?`<a href="/ao-vivo.html">${IC.mic}<span>Ao vivo</span></a>`:''}
     ${me?`<button data-act="account">${IC.user}<span>Conta</span></button>`:`<button data-act="backup">${IC.backup}<span>Backup</span></button>`}</nav>`;
 }
 
 /* ============ Render principal ============ */
 function render(){
   applyTheme();
-  if(S.view==='auth') return;
+  if(S.view==='auth') return;setTimeout(padMini,0);
   if(S.view!=='viewer'&&S.view!=='noplay') stopScroll(),releaseWake();
   if(S.view==='library') return renderLibrary();
   if(S.view==='sets') return renderSets();
@@ -1065,6 +1076,7 @@ function render(){
   if(S.view==='edit') return renderEdit();
   if(S.view==='viewer') return renderViewer();
   if(S.view==='noplay') return renderNoPlay();
+  if(S.view==='pad') return renderPad();
 }
 function onData(){
   if(S.view==='auth') return;
@@ -1078,7 +1090,7 @@ function onData(){
 function topbar(active){
   return bottomNav(active)+`<div class="top"><div class="in">
     <div class="logo"><span class="dot">♯</span>NaNota</div>
-    <nav class="tabs"><button data-act="tab-library" class="${active==='library'?'act':''}">Músicas</button><button data-act="tab-sets" class="${active==='sets'?'act':''}">Repertórios</button></nav>
+    <nav class="tabs"><button data-act="tab-library" class="${active==='library'?'act':''}">Músicas</button><button data-act="tab-sets" class="${active==='sets'?'act':''}">Repertórios</button><button data-act="tab-pad" class="${active==='pad'?'act':''}">Pad</button></nav>
     <div class="sp"></div>
     <div id="status" class="status"></div>
     <button class="btn ghost icon" data-act="accent" title="Cor do app: ${(ACCENTS.find(a=>a[0]===(S.prefs.accent||'verde'))||ACCENTS[0])[1]} (toque para trocar)">${IC.palette}</button>
@@ -1532,7 +1544,7 @@ function openNoPlay(setId,idx){
   setTimeout(()=>npGoSong(S.np.cur,false),30);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{})}catch(e){}
 }
-function exitNoPlay(){padPause();document.querySelectorAll('.padsheet').forEach(x=>x.remove());stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
+function exitNoPlay(){document.querySelectorAll('.padsheet').forEach(x=>x.remove());stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
 function npEntry(set,i){
   const it=set.items[i],song=S.songs[it.songId];if(!song)return null;
   const semis=it.transpose||0,content=it.content!=null?it.content:song.content,notes=it.notes!=null?it.notes:(song.notes||'');
@@ -1566,7 +1578,11 @@ function padCfg(){const p=S.prefs.pad||(S.prefs.pad={});if(p.key==null)p.key=7;
 function padName(){const c=padCfg();return PAD_KEYS[c.key]+(c.mode==='menor'?'m':'')}
 function padRootOf(k){const m=/^([A-G])([#b]?)(m(?!aj))?/.exec(String(k||'').trim());if(!m)return null;let i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];if(m[2]==='#')i++;if(m[2]==='b')i--;return {key:(i+12)%12,minor:!!m[3]}}
 function padApplyRoot(c,r){c.key=r.key;if(c.mode!=='aberto')c.mode=r.minor?'menor':'maior'}
-function padCurSongKey(){try{const np=S.np,set=np&&S.sets[np.setId];const e=set&&npEntry(set,np.cur);return e&&e.key?keyAt(e.key,e.semis):''}catch(e){return ''}}
+function padCurSong(){try{if(S.view!=='noplay')return null;const np=S.np,set=np&&S.sets[np.setId];const it=set&&set.items[np.cur];return it&&S.songs[it.songId]?it.songId:null}catch(e){return null}}
+const PAD_FIELDS=['key','mode','style','cut','vol','mov'];
+function padRemember(){const id=padCurSong();if(!id)return;const c=padCfg(),m=S.prefs.padSongs||(S.prefs.padSongs={});m[id]={};PAD_FIELDS.forEach(f=>m[id][f]=c[f]);try{savePrefs()}catch(e){}}
+function padSaved(id){return id&&S.prefs.padSongs&&S.prefs.padSongs[id]}
+function padCurSongKey(){if(S.view!=='noplay')return '';try{const np=S.np,set=np&&S.sets[np.setId];const e=set&&npEntry(set,np.cur);return e&&e.key?keyAt(e.key,e.semis):''}catch(e){return ''}}
 /* ===== Motor do pad v3: timbre quente (ondas com agudos já atenuados + várias vozes desafinadas + chorus),
    reverb longo e escuro, nenhum tom puro agudo (tom puro contínuo soa como microfonia) ===== */
 function padWaves(C){
@@ -1729,8 +1745,12 @@ function padPause(){if(!PAD.on)return;padTok++;PAD.busy=false;padStopVoice(PAD.v
 function padToggle(){PAD.on?padPause():padStart()}
 function padVolume(){if(!PAD.G)return;const t=PAD.ctx.currentTime,m=PAD.G.master.gain;m.cancelScheduledValues(t);m.setTargetAtTime(padCfg().vol*2.6,t,.08)}
 function padCutLabel(c){const f=padCutHz(c);return f>=1000?(f/1000).toFixed(1).replace('.',',')+' kHz':Math.round(f)+' Hz'}
-function padChanged(){try{savePrefs()}catch(e){}if(PAD.on)padStart();else padRefresh()}
-function padFollowSong(){const c=padCfg();if(!c.follow||!PAD.on)return;const r=padRootOf(padCurSongKey());if(!r)return;const k=c.key,m=c.mode;padApplyRoot(c,r);if(c.key===k&&c.mode===m)return;padChanged()}
+function padChanged(){padRemember();try{savePrefs()}catch(e){}if(PAD.on)padStart();else padRefresh()}
+function padFollowSong(){const c=padCfg(),sv=padSaved(padCurSong());
+  if(sv){const diff=PAD_FIELDS.some(f=>sv[f]!=null&&sv[f]!==c[f]);if(!diff)return padRefresh();
+    const keyMode=['key','mode','style','mov'].some(f=>sv[f]!=null&&sv[f]!==c[f]);PAD_FIELDS.forEach(f=>{if(sv[f]!=null)c[f]=sv[f]});try{savePrefs()}catch(e){}
+    if(PAD.on&&keyMode)padStart();else{padCut();padVolume();padRefresh()}return}
+  if(!c.follow||!PAD.on)return;const r=padRootOf(padCurSongKey());if(!r)return;const k=c.key,m=c.mode;padApplyRoot(c,r);if(c.key===k&&c.mode===m)return;padChanged()}
 function padBtnHTML(){
   if(!PAD.used)return `<button class="btn" data-act="pad-open" title="Pad contínuo">${IC.wave} Pad</button>`;
   return `<div class="grp padgrp${PAD.on?' on':''}"><button class="btn" data-act="pad-toggle" title="${PAD.on?'Pausar':'Tocar'} o pad">${PAD.on?'❚❚':'▶'}</button><button class="btn" data-act="pad-open" title="Tom e estilo do pad">${IC.wave}<span class="pnm"> </span>${esc(padName())}</button></div>`;
@@ -1738,7 +1758,7 @@ function padBtnHTML(){
 function padRefresh(){
   const b=document.getElementById('npPad');if(b)b.innerHTML=padBtnHTML();
   const fab=document.getElementById('npPadFab');if(fab){fab.style.display=PAD.used?'':'none';fab.innerHTML=PAD.on?'❚❚':'▶';fab.classList.toggle('on',PAD.on);fab.title=(PAD.on?'Pausar':'Tocar')+' o pad '+padName()}
-  const sh=document.querySelector('.padsheet .padbody');if(sh)sh.innerHTML=padSheetBody();
+  document.querySelectorAll('.padbody').forEach(sh=>sh.innerHTML=padSheetBody());padMini();
 }
 function padSheetBody(){
   const c=padCfg(),sk=padCurSongKey(),stl=PAD_STYLES.find(s=>s[0]===c.style);
@@ -1748,6 +1768,7 @@ function padSheetBody(){
     <div class="padkeys">${PAD_KEYS.map((k,i)=>`<button data-pad="key" data-i="${i}" class="${i===c.key?'on':''}">${k}</button>`).join('')}</div>
     <div class="padseg">${[['maior','Maior'],['menor','Menor'],['aberto','Sem terça']].map(([m,nm])=>`<button data-pad="mode" data-m="${m}" class="${c.mode===m?'on':''}">${nm}</button>`).join('')}</div>
     ${sk?`<button class="btn sm padsong" data-pad="song">Usar o tom da música atual (${esc(sk)})</button>`:''}
+    ${padCurSong()?(padSaved(padCurSong())?`<div class="padmem">✓ Pad salvo para “${esc(S.songs[padCurSong()].title)}”. <button class="lnk" data-pad="forget">Esquecer</button></div>`:`<div class="padmem">Ao escolher, o pad fica salvo para “${esc(S.songs[padCurSong()].title)}”.</div>`):''}
     ${PAD_REC[c.style]?'':`<div class="padlab">Movimento</div>`}
     ${PAD_REC[c.style]?'':`<div class="padseg">${[['parado','Parado'],['suave','Suave'],['vivo','Vivo']].map(([m,nm])=>`<button data-pad="mov" data-m="${m}" class="${c.mov===m?'on':''}">${nm}</button>`).join('')}</div>`}
     <div class="padlab">Cutoff <span class="padcutv">${padCutLabel(c)}</span></div>
@@ -1759,28 +1780,49 @@ function padSheetBody(){
     <div class="padstyles">${PAD_STYLES.map(([id,nm,d,rec],i)=>`${i===3?'<div class="padsub">Sintetizados</div>':''}<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}"><b>${nm}</b><small>${esc(d)}</small></button>`).join('')}</div>
     <label class="chk padfol"><input type="checkbox" data-pad="follow" ${c.follow?'checked':''}> Mudar o tom do pad junto com a música do repertório</label>`;
 }
-function padOpen(){
-  document.querySelectorAll('.padsheet').forEach(x=>x.remove());
-  const ov=document.createElement('div');ov.className='padsheet';
-  ov.innerHTML=`<div class="padcard"><div class="padhd"><b>${IC.wave} Pad contínuo</b><button class="btn ghost icon" data-pad="close" title="Fechar (o pad continua tocando)">✕</button></div><div class="padbody">${padSheetBody()}</div>
-    <div class="hint" style="margin-top:10px">Pode fechar esta janela: o pad continua tocando enquanto você usa o NoPlay. Para pausar, use o botão ❚❚ lá em cima.</div></div>`;
-  document.body.appendChild(ov);
-  const close=()=>{ov.remove();document.removeEventListener('keydown',kd,true)};
-  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',kd,true);
-  const go=()=>{if(!PAD.on){try{savePrefs()}catch(e){}return padStart()}padChanged()};
-  ov.addEventListener('click',e=>{
-    if(e.target===ov)return close();
+function padBind(root,close){
+  const go=()=>{if(!PAD.on){padRemember();try{savePrefs()}catch(e){}return padStart()}padChanged()};
+  root.addEventListener('click',e=>{
+    if(close&&e.target===root)return close();
     const b=e.target.closest('[data-pad]');if(!b||b.tagName==='INPUT')return;const c=padCfg(),a=b.dataset.pad;
-    if(a==='close')return close();
+    if(a==='close')return close&&close();
     if(a==='toggle')return padToggle();
     if(a==='key'){c.key=+b.dataset.i;return go()}
     if(a==='mode'){c.mode=b.dataset.m;return padChanged()}
     if(a==='style'){c.style=b.dataset.s;return go()}
     if(a==='mov'){c.mov=b.dataset.m;return padChanged()}
     if(a==='song'){const r=padRootOf(padCurSongKey());if(r){padApplyRoot(c,r);go()}}
+    if(a==='forget'){const id=padCurSong();if(id&&S.prefs.padSongs){delete S.prefs.padSongs[id];try{savePrefs()}catch(x){}}padRefresh()}
   });
-  ov.addEventListener('input',e=>{const a=e.target.dataset.pad;if(a==='vol'){padCfg().vol=e.target.value/100;padVolume()}if(a==='cut'){const c=padCfg();c.cut=e.target.value/100;padCut();const l=ov.querySelector('.padcutv');if(l)l.textContent=padCutLabel(c)}});
-  ov.addEventListener('change',e=>{const a=e.target.dataset.pad;if(a==='vol'||a==='cut')try{savePrefs()}catch(x){};if(a==='follow'){padCfg().follow=e.target.checked;try{savePrefs()}catch(x){};padFollowSong()}});
+  root.addEventListener('input',e=>{const a=e.target.dataset.pad;if(a==='vol'){padCfg().vol=e.target.value/100;padVolume()}if(a==='cut'){const c=padCfg();c.cut=e.target.value/100;padCut();root.querySelectorAll('.padcutv').forEach(l=>l.textContent=padCutLabel(c))}});
+  root.addEventListener('change',e=>{const a=e.target.dataset.pad;if(a==='vol'||a==='cut'){padRemember();try{savePrefs()}catch(x){}}if(a==='follow'){padCfg().follow=e.target.checked;try{savePrefs()}catch(x){};padFollowSong()}});
+}
+function padOpen(){
+  document.querySelectorAll('.padsheet').forEach(x=>x.remove());
+  const ov=document.createElement('div');ov.className='padsheet';
+  ov.innerHTML=`<div class="padcard"><div class="padhd"><b>${IC.wave} Pad contínuo</b><button class="btn ghost icon" data-pad="close" title="Fechar (o pad continua tocando)">✕</button></div><div class="padbody">${padSheetBody()}</div>
+    <div class="hint" style="margin-top:10px">Pode fechar esta janela: o pad continua tocando. O que você escolher aqui fica salvo para esta música e volta sozinho quando ela for aberta no NoPlay.</div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd,true)};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',kd,true);
+  padBind(ov,close);
+}
+/* ---- tela só do Pad ---- */
+function renderPad(){
+  app.innerHTML=topbar('pad')+`<div class="wrap padpage">
+    <section class="hero padhero"><div class="h-hi">${IC.wave} Pad</div><div class="h-sub">Escolha o tom e toque. Pode sair desta tela: o pad continua até você pausar.</div></section>
+    <div class="padbody">${padSheetBody()}</div></div>`;
+  padBind(app.querySelector('.padpage'));padRefresh();
+}
+/* ---- mini player: aparece nas outras telas enquanto o pad existe ---- */
+function padMini(){
+  let m=document.getElementById('padMini');
+  const show=PAD.used&&S.view!=='noplay'&&S.view!=='pad';
+  if(!show){if(m)m.remove();return}
+  if(!m){m=document.createElement('div');m.id='padMini';document.body.appendChild(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;if(b.dataset.pm==='t')padToggle();else{S.view='pad';render()}})}
+  const c=padCfg(),st=PAD_STYLES.find(x=>x[0]===c.style);
+  m.innerHTML=`<button data-pm="o" class="pm-info">${IC.wave}<span><b>Pad ${esc(PAD_KEYS[c.key])}${c.mode==='menor'?' menor':c.mode==='aberto'?' (sem terça)':' maior'}</b><small>${esc(st?st[1]:'')} · ${PAD.busy?'carregando…':PAD.on?'tocando':'pausado'}</small></span></button><button data-pm="t" class="pm-t${PAD.on?' on':''}">${PAD.on?'❚❚':'▶'}</button>`;
 }
 function renderNoPlay(){
   const np=S.np,set=S.sets[np.setId];if(!set){S.view='sets';return render()}
@@ -3029,6 +3071,7 @@ app.addEventListener('click',async ev=>{
   switch(a){
     case 'tab-library':S.view='library';render();break;
     case 'tab-sets':S.view='sets';render();break;
+    case 'tab-pad':S.view='pad';render();break;
     case 'theme':S.prefs.theme=S.prefs.theme==='dark'?'light':'dark';savePrefs();render();break;
     case 'accent':{const i=ACCENTS.findIndex(a=>a[0]===(S.prefs.accent||'verde'));const n=ACCENTS[(i+1)%ACCENTS.length];S.prefs.accent=n[0];savePrefs();render();toast('Cor do app: '+n[1]);break}
     case 'backup':openBackup();break;
