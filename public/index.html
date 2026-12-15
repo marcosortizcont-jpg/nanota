@@ -291,6 +291,7 @@ textarea.code{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:
 .padsong{margin-top:8px;width:100%;justify-content:center}
 .padvol{width:100%;accent-color:var(--accent)}
 .padfol{margin-top:12px;font-size:14px}
+.padsub{font-size:11px;color:var(--muted);margin:8px 0 0;text-transform:uppercase;letter-spacing:.08em}
 .padends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:2px}.padcutv{text-transform:none;letter-spacing:0;font-family:'JetBrains Mono',monospace;color:var(--accent);margin-left:6px}
 .np-foot{display:flex;border-top:1px solid var(--line);background:var(--panel)}
 .np-foot button{flex:1;background:none;border:none;padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
@@ -1550,15 +1551,18 @@ function npSongHTML(set,i){
 /* ===== Pad contínuo (NoPlay): pads de worship sintetizados no próprio aparelho; troca de tom com transição suave ===== */
 const PAD_KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 const PAD_STYLES=[
-  ['shimmer','Shimmer','Oitavas brilhantes no reverb, bem aberto (linha Hillsong / Bethel)'],
-  ['quente','Quente','Pad analógico encorpado e macio, com 9ª (linha Maverick City / Elevation)'],
-  ['atmos','Atmosfera','Ar e movimento lento, bem etéreo (linha Gateway / Get Worship)'],
-  ['cordas','Cordas','Cordas cinematográficas lentas, para momentos de adoração'],
-  ['profundo','Profundo','Grave e escuro, sustenta embaixo sem ocupar a voz']];
+  ['rec_shimmer','Shimmer','Pad gravado: aberto e brilhante, só tônica e 5ª (serve em maior e menor)',1],
+  ['rec_soft','Soft','Pad gravado: macio e quente, para momentos mais íntimos',1],
+  ['rec_worship','Worship','Pad gravado: encorpado, com movimento entre as notas (4ª, 3ª, 2ª)',1],
+  ['shimmer','Shimmer sintético','Gerado no aparelho, com movimento ajustável'],
+  ['quente','Quente sintético','Gerado no aparelho, analógico e macio'],
+  ['atmos','Atmosfera sintética','Gerado no aparelho, bem etéreo'],
+  ['cordas','Cordas','Gerado no aparelho, cordas lentas'],
+  ['profundo','Profundo','Gerado no aparelho, grave e escuro']];
 const PAD={ctx:null,G:null,voice:null,on:false,used:false};
 function padCfg(){const p=S.prefs.pad||(S.prefs.pad={});if(p.key==null)p.key=7;
   if(!p.mode)p.mode=p.style==='aberto'?'aberto':p.minor?'menor':'maior';
-  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='shimmer';if(p.vol==null)p.vol=.6;if(p.cut==null||p.v!==3){p.cut=.62;p.v=3}if(!p.mov)p.mov='suave';if(p.follow==null)p.follow=false;return p}
+  if(!PAD_STYLES.some(s=>s[0]===p.style))p.style='rec_shimmer';if(p.vol==null)p.vol=.6;if(p.cut==null||(p.v||0)<4){p.cut=.88;p.v=4;p.style='rec_shimmer'}if(!p.mov)p.mov='suave';if(p.follow==null)p.follow=false;return p}
 function padName(){const c=padCfg();return PAD_KEYS[c.key]+(c.mode==='menor'?'m':'')}
 function padRootOf(k){const m=/^([A-G])([#b]?)(m(?!aj))?/.exec(String(k||'').trim());if(!m)return null;let i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];if(m[2]==='#')i++;if(m[2]==='b')i--;return {key:(i+12)%12,minor:!!m[3]}}
 function padApplyRoot(c,r){c.key=r.key;if(c.mode!=='aberto')c.mode=r.minor?'menor':'maior'}
@@ -1664,15 +1668,64 @@ function padVoice(G,c){
 }
 const PAD_LV={shimmer: 0.376, quente: 0.519, atmos: 0.324, cordas: 0.452, profundo: 0.484};
 function padStopVoice(v,fade){if(!v)return;v.dead=true;clearInterval(v.timer);const C=PAD.ctx,t=C.currentTime;v.envs.forEach(e=>{e.gain.cancelScheduledValues(t);e.gain.setValueAtTime(e.gain.value,t);e.gain.linearRampToValueAtTime(0,t+fade)});v.oscs.forEach(o=>{try{o.stop(t+fade+.1)}catch(e){}});setTimeout(()=>{v.envs.forEach(e=>{try{e.disconnect()}catch(x){}})},(fade+.3)*1000)}
+/* ===== Pads gravados (em C): transpostos pela velocidade de reprodução, loop contínuo com emenda cruzada ===== */
+const PAD_REC={
+  rec_shimmer:{url:'pads/shimmer-c.mp3',third:false},
+  rec_soft:{url:'pads/soft-c.mp3',third:true},
+  rec_worship:{url:'pads/worship-c.mp3',third:true}};
+PAD.bufs={};PAD.loading={};
+function padRecLoad(C,id){
+  if(PAD.bufs[id])return Promise.resolve(PAD.bufs[id]);
+  if(PAD.loading[id])return PAD.loading[id];
+  const p=fetch(PAD_REC[id].url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer()})
+    .then(a=>new Promise((ok,bad)=>{const q=C.decodeAudioData(a,ok,bad);if(q&&q.then)q.then(ok,bad)}))
+    .then(b=>{PAD.bufs[id]=b;delete PAD.loading[id];return b})
+    .catch(e=>{delete PAD.loading[id];throw e});
+  PAD.loading[id]=p;return p;
+}
+function padRecVoice(G,c,buf){
+  const C=G.C,t0=C.currentTime,R=PAD_REC[c.style];
+  let s=((c.key%12)+12)%12;if(s>5)s-=12;         // C→tom mais próximo: de −6 a +5 semitons
+  const rate=Math.pow(2,s/12),L=buf.duration,X=Math.min(8,L/4); // X = emenda cruzada (s de áudio)
+  const g=C.createGain();g.gain.value=0;const envs=[g],oscs=new Set();
+  let head=g;
+  if(R.third&&c.mode!=='maior'){ // tom menor / sem terça: tira a terça maior gravada
+    const pc=(c.key+4)%12;let last=null;
+    for(let o=2;o<=6;o++){const f=440*Math.pow(2,(12*(o+1)+pc-69)/12);const n=C.createBiquadFilter();n.type='peaking';n.frequency.value=f;n.Q.value=9;n.gain.value=-24;
+      if(last)last.connect(n);else head=n;last=n}
+    last.connect(g);
+  }
+  const lv=C.createGain();lv.gain.value=1.15;g.connect(lv);lv.connect(G.master);
+  const N=512,fin=new Float32Array(N),fout=new Float32Array(N);for(let i=0;i<N;i++){fin[i]=Math.sin(i/(N-1)*Math.PI/2);fout[i]=Math.cos(i/(N-1)*Math.PI/2)}
+  const V={g,envs,oscs,dead:false};let next=t0,first=true;
+  V.sched=(until)=>{if(V.dead)return;
+    while(next<until){const at=next,src=C.createBufferSource(),e=C.createGain();src.buffer=buf;src.playbackRate.value=rate;
+      const real=L/rate,xr=X/rate;
+      if(first){e.gain.value=1;first=false}else{e.gain.value=0;e.gain.setValueCurveAtTime(fin,at,xr)}
+      e.gain.setValueCurveAtTime(fout,at+real-xr,xr*.98);
+      src.connect(e);e.connect(head);src.start(at);src.stop(at+real+.05);oscs.add(src);src.onended=()=>{oscs.delete(src);try{e.disconnect()}catch(_){}};
+      next=at+real-xr}
+  };
+  return V;
+}
+let padTok=0;
 function padStart(){
   const C=padEnsure();if(C.state==='suspended')C.resume();
-  const t=C.currentTime,old=PAD.voice,v=padVoice(PAD.G,padCfg());PAD.voice=v;
+  const c=padCfg(),tok=++padTok;
+  if(PAD_REC[c.style]&&!PAD.bufs[c.style]){
+    PAD.on=true;PAD.used=true;PAD.busy=true;padRefresh();
+    padRecLoad(C,c.style).then(()=>{if(tok!==padTok)return;PAD.busy=false;if(PAD.on)padStart();else padRefresh()})
+      .catch(e=>{if(tok!==padTok)return;PAD.busy=false;PAD.on=false;padRefresh();toast('Não consegui carregar o pad ('+e.message+'). Confira a internet e tente de novo.')});
+    return;
+  }
+  PAD.busy=false;
+  const t=C.currentTime,old=PAD.voice,v=PAD_REC[c.style]?padRecVoice(PAD.G,c,PAD.bufs[c.style]):padVoice(PAD.G,c);PAD.voice=v;
   const att=3;v.envs.forEach(e=>{e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(1,t+att)});
   v.sched(t+6);v.timer=setInterval(()=>v.sched(C.currentTime+6),1500);
   padStopVoice(old,att);padVolume();padCut();PAD.on=true;PAD.used=true;padRefresh();
 }
 function padCut(){if(!PAD.G)return;const t=PAD.ctx.currentTime,f=padCutHz();PAD.G.cut.frequency.setTargetAtTime(f,t,.12);PAD.G.cut2.frequency.setTargetAtTime(f,t,.12)}
-function padPause(){if(!PAD.on)return;padStopVoice(PAD.voice,2);PAD.voice=null;PAD.on=false;padRefresh()}
+function padPause(){if(!PAD.on)return;padTok++;PAD.busy=false;padStopVoice(PAD.voice,2);PAD.voice=null;PAD.on=false;padRefresh()}
 function padToggle(){PAD.on?padPause():padStart()}
 function padVolume(){if(!PAD.G)return;const t=PAD.ctx.currentTime,m=PAD.G.master.gain;m.cancelScheduledValues(t);m.setTargetAtTime(padCfg().vol*2.6,t,.08)}
 function padCutLabel(c){const f=padCutHz(c);return f>=1000?(f/1000).toFixed(1).replace('.',',')+' kHz':Math.round(f)+' Hz'}
@@ -1690,20 +1743,20 @@ function padRefresh(){
 function padSheetBody(){
   const c=padCfg(),sk=padCurSongKey(),stl=PAD_STYLES.find(s=>s[0]===c.style);
   return `<div class="padnow"><button class="padplay${PAD.on?' on':''}" data-pad="toggle">${PAD.on?'❚❚':'▶'}</button>
-      <div><div class="padnm">${esc(PAD_KEYS[c.key])} ${{maior:'maior',menor:'menor',aberto:'(sem terça)'}[c.mode]}</div><div class="hint">${esc(stl[1])} · ${PAD.on?'tocando':'parado'}</div></div></div>
+      <div><div class="padnm">${esc(PAD_KEYS[c.key])} ${{maior:'maior',menor:'menor',aberto:'(sem terça)'}[c.mode]}</div><div class="hint">${esc(stl[1])} · ${PAD.busy?'carregando…':PAD.on?'tocando':'parado'}</div></div></div>
     <div class="padlab">Tom</div>
     <div class="padkeys">${PAD_KEYS.map((k,i)=>`<button data-pad="key" data-i="${i}" class="${i===c.key?'on':''}">${k}</button>`).join('')}</div>
     <div class="padseg">${[['maior','Maior'],['menor','Menor'],['aberto','Sem terça']].map(([m,nm])=>`<button data-pad="mode" data-m="${m}" class="${c.mode===m?'on':''}">${nm}</button>`).join('')}</div>
     ${sk?`<button class="btn sm padsong" data-pad="song">Usar o tom da música atual (${esc(sk)})</button>`:''}
-    <div class="padlab">Movimento</div>
-    <div class="padseg">${[['parado','Parado'],['suave','Suave'],['vivo','Vivo']].map(([m,nm])=>`<button data-pad="mov" data-m="${m}" class="${c.mov===m?'on':''}">${nm}</button>`).join('')}</div>
+    ${PAD_REC[c.style]?'':`<div class="padlab">Movimento</div>`}
+    ${PAD_REC[c.style]?'':`<div class="padseg">${[['parado','Parado'],['suave','Suave'],['vivo','Vivo']].map(([m,nm])=>`<button data-pad="mov" data-m="${m}" class="${c.mov===m?'on':''}">${nm}</button>`).join('')}</div>`}
     <div class="padlab">Cutoff <span class="padcutv">${padCutLabel(c)}</span></div>
     <input type="range" min="0" max="100" value="${Math.round(c.cut*100)}" data-pad="cut" class="padvol">
     <div class="padends"><span>Fechado · mais grave</span><span>Aberto · mais agudo</span></div>
     <div class="padlab">Volume</div>
     <input type="range" min="0" max="100" value="${Math.round(c.vol*100)}" data-pad="vol" class="padvol">
     <div class="padlab">Estilo</div>
-    <div class="padstyles">${PAD_STYLES.map(([id,nm,d])=>`<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}"><b>${nm}</b><small>${esc(d)}</small></button>`).join('')}</div>
+    <div class="padstyles">${PAD_STYLES.map(([id,nm,d,rec],i)=>`${i===3?'<div class="padsub">Sintetizados</div>':''}<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}"><b>${nm}</b><small>${esc(d)}</small></button>`).join('')}</div>
     <label class="chk padfol"><input type="checkbox" data-pad="follow" ${c.follow?'checked':''}> Mudar o tom do pad junto com a música do repertório</label>`;
 }
 function padOpen(){
