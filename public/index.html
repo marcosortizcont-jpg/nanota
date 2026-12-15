@@ -265,6 +265,32 @@ textarea.code{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:
 .np.focus .np-strip{padding-top:max(6px,env(safe-area-inset-top));padding-right:52px}
 .np-unfocus{display:none;position:fixed;top:max(6px,env(safe-area-inset-top));right:8px;z-index:12;width:38px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;opacity:.85}
 .np.focus .np-unfocus{display:block}
+.np-pad{margin-left:auto;display:flex}
+@media (max-width:640px){.np-top .np-r2{order:2}.np-pad{order:1}.np-pad .pnm{display:none}.np-top .np-pad .btn{padding:5px 9px}.np-pad .padgrp svg{display:none}.np-pad .padgrp .btn{padding:5px 8px;font-family:"JetBrains Mono",monospace;font-weight:700}}
+.np-pad>.btn{gap:6px}
+.padgrp.on .btn{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
+.np-padfab{display:none;position:fixed;top:max(6px,env(safe-area-inset-top));right:52px;z-index:12;width:38px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:13px}
+.np-padfab.on{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+.np.focus .np-padfab{display:block}
+.np.focus .np-strip{padding-right:96px}
+.padsheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.padcard{background:var(--panel);color:var(--text);width:min(520px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:14px 18px max(18px,env(safe-area-inset-bottom));box-shadow:0 -20px 60px -20px rgba(0,0,0,.5);animation:padup .22s ease}
+@media (min-width:700px){.padsheet{align-items:center}.padcard{border-radius:24px}}
+@keyframes padup{from{transform:translateY(30px);opacity:.4}}
+.padhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.padhd b{white-space:nowrap;display:flex;gap:8px;align-items:center;font-size:17px}
+.padnow{display:flex;align-items:center;gap:14px;background:var(--panel2);border-radius:18px;padding:12px}
+.padplay{width:54px;height:54px;border-radius:50%;border:none;background:var(--accent);color:var(--accentText);font-size:18px;flex:none}
+.padnm{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.padlab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 6px}
+.padkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.padkeys button,.padseg button,.padstyles button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:10px 0;font-weight:700;font-family:'JetBrains Mono',monospace;font-size:15px}
+.padseg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.padseg button,.padstyles button{font-family:inherit;font-size:14px}
+.padstyles{display:flex;flex-wrap:wrap;gap:6px}.padstyles button{padding:9px 14px;border-radius:99px}
+.padkeys button.on,.padseg button.on,.padstyles button.on{background:var(--accent);border-color:var(--accent);color:var(--accentText)}
+.padsong{margin-top:8px;width:100%;justify-content:center}
+.padvol{width:100%;accent-color:var(--accent)}
+.padfol{margin-top:12px;font-size:14px}
 .np-foot{display:flex;border-top:1px solid var(--line);background:var(--panel)}
 .np-foot button{flex:1;background:none;border:none;padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
 .np-foot button+button{border-left:1px solid var(--line);justify-content:flex-end;text-align:right}
@@ -987,7 +1013,7 @@ function applyTheme(){const d=document.documentElement;d.dataset.theme=S.prefs.t
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(d).getPropertyValue('--bg').trim()||'#0c100d'}
 
 /* ícones de linha (no lugar de emojis na navegação) */
-const IC=(()=>{const w=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{
+const IC=(()=>{const w=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{wave:w('<path d="M3 12h1M7 9v6M11 5v14M15 8v8M19 10v4M22 12h-1"/>'),
   music:w('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
   list:w('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
   mic:w('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>'),
@@ -1504,7 +1530,7 @@ function openNoPlay(setId,idx){
   setTimeout(()=>npGoSong(S.np.cur,false),30);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{})}catch(e){}
 }
-function exitNoPlay(){stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
+function exitNoPlay(){padPause();document.querySelectorAll('.padsheet').forEach(x=>x.remove());stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
 function npEntry(set,i){
   const it=set.items[i],song=S.songs[it.songId];if(!song)return null;
   const semis=it.transpose||0,content=it.content!=null?it.content:song.content,notes=it.notes!=null?it.notes:(song.notes||'');
@@ -1520,6 +1546,107 @@ function npSongHTML(set,i){
     <span class="sp"></span><span class="np-fit" title="Letra reduzida para a cifra caber na largura da tela"></span>${Object.entries(links).map(([k,u])=>`<a class="btn sm" href="${esc(u)}" target="_blank" rel="noopener">${{youtube:'▶ YT',spotify:'♫ Spotify',deezer:'♫ Deezer',outro:'↗ Ouvir'}[k]}</a>`).join('')}</div>
     <div class="sheet ${S.prefs.showChords?'':'nochords'}" style="font-size:${S.prefs.font}px;padding-top:4px">${e.notes?`<div class="note">${esc(e.notes)}</div>`:''}${renderSheet(e.content,e.semis,flat,S.prefs.showChords)}</div></section>`;
 }
+/* ===== Pad contínuo (NoPlay): sintetizado no próprio aparelho, troca de tom com transição suave ===== */
+const PAD_KEYS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const PAD_STYLES=[['quente','Quente'],['etereo','Etéreo'],['cordas','Cordas'],['orgao','Órgão'],['aberto','Aberto (sem terça)']];
+const PAD={ctx:null,master:null,wet:null,dry:null,voice:null,on:false,used:false};
+function padCfg(){const p=S.prefs.pad||(S.prefs.pad={});if(p.key==null)p.key=7;if(p.minor==null)p.minor=false;if(!p.style)p.style='quente';if(p.vol==null)p.vol=.6;if(p.follow==null)p.follow=false;return p}
+function padName(){const c=padCfg();return PAD_KEYS[c.key]+(c.minor&&c.style!=='aberto'?'m':'')}
+function padRootOf(k){const m=/^([A-G])([#b]?)(m(?!aj))?/.exec(String(k||'').trim());if(!m)return null;let i={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]];if(m[2]==='#')i++;if(m[2]==='b')i--;return {key:(i+12)%12,minor:!!m[3]}}
+function padCurSongKey(){try{const np=S.np,set=np&&S.sets[np.setId];const e=set&&npEntry(set,np.cur);return e&&e.key?keyAt(e.key,e.semis):''}catch(e){return ''}}
+function padEnsure(){
+  if(PAD.ctx)return PAD.ctx;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // iPhone: toca mesmo com o modo silencioso
+  const C=new (window.AudioContext||window.webkitAudioContext)();PAD.ctx=C;
+  PAD.master=C.createGain();PAD.master.gain.value=0;const comp=C.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=6;PAD.master.connect(comp);comp.connect(C.destination);
+  // reverberação gerada (sem baixar arquivo)
+  const len=Math.floor(C.sampleRate*4.2),ir=C.createBuffer(2,len,C.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)}
+  const conv=C.createConvolver();conv.buffer=ir;PAD.wet=C.createGain();PAD.dry=C.createGain();
+  PAD.wet.connect(conv);conv.connect(PAD.master);PAD.dry.connect(PAD.master);
+  return C;
+}
+function padVoice(){
+  const C=PAD.ctx,c=padCfg(),st=c.style,t=C.currentTime;
+  const f=(semi)=>440*Math.pow(2,(c.key+semi-9-12)/12); // semi 0 = tônica na 3ª oitava
+  const third=c.minor?3:4;
+  let notes;// [semitom, volume]
+  if(st==='aberto')notes=[[-12,.5],[0,1],[7,.8],[12,.7],[19,.45]];
+  else if(st==='etereo')notes=[[-12,.35],[0,.8],[7,.7],[12+third,.5],[19,.5],[24,.35],[31,.22]];
+  else notes=[[-12,.45],[0,1],[7,.8],[12,.6],[12+third,.55],[19,.35]];
+  const g=C.createGain();g.gain.value=0;
+  const lp=C.createBiquadFilter();lp.type='lowpass';lp.Q.value=.6;
+  lp.frequency.value={quente:900,etereo:2600,cordas:1700,orgao:3200,aberto:1100}[st];
+  const lfo=C.createOscillator(),lfoG=C.createGain();lfo.frequency.value=.07;lfoG.gain.value=lp.frequency.value*.35;lfo.connect(lfoG);lfoG.connect(lp.frequency);lfo.start(t);
+  lp.connect(g);g.connect(PAD.dry);g.connect(PAD.wet);
+  PAD.dry.gain.setValueAtTime(st==='orgao'?.75:.45,t);PAD.wet.gain.setValueAtTime(st==='orgao'?.35:st==='etereo'?1.1:.8,t);
+  const oscs=[lfo];
+  const add=(type,freq,vol,det)=>{const o=C.createOscillator(),og=C.createGain();o.type=type;o.frequency.value=freq;o.detune.value=det||0;og.gain.value=vol;o.connect(og);og.connect(lp);o.start(t);oscs.push(o)};
+  notes.forEach(([s,v])=>{const fr=f(s);
+    if(st==='quente'||st==='aberto'){add('sawtooth',fr,v*.05,-7);add('sawtooth',fr,v*.05,7);add('sine',fr,v*.06)}
+    else if(st==='cordas'){add('sawtooth',fr,v*.04,-11);add('sawtooth',fr,v*.04,0);add('sawtooth',fr,v*.04,11)}
+    else if(st==='etereo'){add('sine',fr,v*.09,-4);add('triangle',fr,v*.05,5)}
+    else {[1,2,3,4].forEach((h,k)=>add('sine',fr*h,v*[.09,.05,.025,.015][k]))}
+  });
+  return {g,oscs};
+}
+function padStopVoice(v,fade){if(!v)return;const C=PAD.ctx,t=C.currentTime;v.g.gain.cancelScheduledValues(t);v.g.gain.setValueAtTime(v.g.gain.value,t);v.g.gain.linearRampToValueAtTime(0,t+fade);v.oscs.forEach(o=>{try{o.stop(t+fade+.1)}catch(e){}});setTimeout(()=>{try{v.g.disconnect()}catch(e){}},(fade+.3)*1000)}
+function padStart(){
+  const C=padEnsure();if(C.state==='suspended')C.resume();
+  const t=C.currentTime,old=PAD.voice;PAD.voice=padVoice();
+  const att=padCfg().style==='orgao'?.6:2.2;
+  PAD.voice.g.gain.setValueAtTime(0,t);PAD.voice.g.gain.linearRampToValueAtTime(1,t+att);
+  padStopVoice(old,att);padVolume();PAD.on=true;PAD.used=true;padRefresh();
+}
+function padPause(){if(!PAD.on)return;padStopVoice(PAD.voice,1.2);PAD.voice=null;PAD.on=false;padRefresh()}
+function padToggle(){PAD.on?padPause():padStart()}
+function padVolume(){if(!PAD.master)return;const t=PAD.ctx.currentTime;PAD.master.gain.cancelScheduledValues(t);PAD.master.gain.setTargetAtTime(padCfg().vol*2.6,t,.08)}
+function padChanged(){try{savePrefs()}catch(e){}if(PAD.on)padStart();else padRefresh()}
+function padFollowSong(){const c=padCfg();if(!c.follow||!PAD.on)return;const r=padRootOf(padCurSongKey());if(!r)return;if(r.key===c.key&&r.minor===c.minor)return;c.key=r.key;c.minor=r.minor;padChanged()}
+function padBtnHTML(){
+  if(!PAD.used)return `<button class="btn" data-act="pad-open" title="Pad contínuo">${IC.wave} Pad</button>`;
+  return `<div class="grp padgrp${PAD.on?' on':''}"><button class="btn" data-act="pad-toggle" title="${PAD.on?'Pausar':'Tocar'} o pad">${PAD.on?'❚❚':'▶'}</button><button class="btn" data-act="pad-open" title="Tom e estilo do pad">${IC.wave}<span class="pnm"> </span>${esc(padName())}</button></div>`;
+}
+function padRefresh(){
+  const b=document.getElementById('npPad');if(b)b.innerHTML=padBtnHTML();
+  const fab=document.getElementById('npPadFab');if(fab){fab.style.display=PAD.used?'':'none';fab.innerHTML=PAD.on?'❚❚':'▶';fab.classList.toggle('on',PAD.on);fab.title=(PAD.on?'Pausar':'Tocar')+' o pad '+padName()}
+  const sh=document.querySelector('.padsheet .padbody');if(sh)sh.innerHTML=padSheetBody();
+}
+function padSheetBody(){
+  const c=padCfg(),sk=padCurSongKey();
+  return `<div class="padnow"><button class="padplay${PAD.on?' on':''}" data-pad="toggle">${PAD.on?'❚❚':'▶'}</button>
+      <div><div class="padnm">${esc(PAD_KEYS[c.key])}${c.style==='aberto'?' (sem terça)':c.minor?' menor':' maior'}</div><div class="hint">${esc(PAD_STYLES.find(s=>s[0]===c.style)[1])} · ${PAD.on?'tocando':'parado'}</div></div></div>
+    <div class="padlab">Tom</div>
+    <div class="padkeys">${PAD_KEYS.map((k,i)=>`<button data-pad="key" data-i="${i}" class="${i===c.key?'on':''}">${k}</button>`).join('')}</div>
+    <div class="padseg"><button data-pad="mode" data-i="0" class="${!c.minor?'on':''}">Maior</button><button data-pad="mode" data-i="1" class="${c.minor?'on':''}">Menor</button></div>
+    ${sk?`<button class="btn sm padsong" data-pad="song">Usar o tom da música atual (${esc(sk)})</button>`:''}
+    <div class="padlab">Estilo</div>
+    <div class="padstyles">${PAD_STYLES.map(([id,nm])=>`<button data-pad="style" data-s="${id}" class="${id===c.style?'on':''}">${nm}</button>`).join('')}</div>
+    <div class="padlab">Volume</div>
+    <input type="range" min="0" max="100" value="${Math.round(c.vol*100)}" data-pad="vol" class="padvol">
+    <label class="chk padfol"><input type="checkbox" data-pad="follow" ${c.follow?'checked':''}> Mudar o tom do pad junto com a música do repertório</label>`;
+}
+function padOpen(){
+  document.querySelectorAll('.padsheet').forEach(x=>x.remove());
+  const ov=document.createElement('div');ov.className='padsheet';
+  ov.innerHTML=`<div class="padcard"><div class="padhd"><b>${IC.wave} Pad contínuo</b><button class="btn ghost icon" data-pad="close" title="Fechar (o pad continua tocando)">✕</button></div><div class="padbody">${padSheetBody()}</div>
+    <div class="hint" style="margin-top:10px">Pode fechar esta janela: o pad continua tocando enquanto você usa o NoPlay. Para pausar, use o botão ❚❚ lá em cima.</div></div>`;
+  document.body.appendChild(ov);
+  const close=()=>{ov.remove();document.removeEventListener('keydown',kd,true)};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',kd,true);
+  ov.addEventListener('click',e=>{
+    if(e.target===ov)return close();
+    const b=e.target.closest('[data-pad]');if(!b||b.tagName==='INPUT')return;const c=padCfg(),a=b.dataset.pad;
+    if(a==='close')return close();
+    if(a==='toggle')return padToggle();
+    if(a==='key'){c.key=+b.dataset.i;if(!PAD.on){try{savePrefs()}catch(e){}return padStart()}return padChanged()}
+    if(a==='mode'){c.minor=b.dataset.i==='1';return padChanged()}
+    if(a==='style'){c.style=b.dataset.s;return padChanged()}
+    if(a==='song'){const r=padRootOf(padCurSongKey());if(r){c.key=r.key;c.minor=r.minor;if(!PAD.on){try{savePrefs()}catch(e){}return padStart()}padChanged()}}
+  });
+  ov.addEventListener('input',e=>{if(e.target.dataset.pad==='vol'){padCfg().vol=e.target.value/100;padVolume()}});
+  ov.addEventListener('change',e=>{const a=e.target.dataset.pad;if(a==='vol')try{savePrefs()}catch(x){};if(a==='follow'){padCfg().follow=e.target.checked;try{savePrefs()}catch(x){};padFollowSong()}});
+}
 function renderNoPlay(){
   const np=S.np,set=S.sets[np.setId];if(!set){S.view='sets';return render()}
   const items=set.items;np.cur=Math.min(np.cur,Math.max(0,items.length-1));
@@ -1529,12 +1656,14 @@ function renderNoPlay(){
       <button class="btn ghost icon" data-act="np-exit" title="Sair (Esc)">←</button>
       <div class="np-brand"><i>▶</i>NoPlay</div><div class="np-set">${esc(set.name||'')}</div>
       ${P('transpose')?`<div class="grp" title="Tom da música atual"><button class="btn" data-act="np-tr" data-d="-1">−</button><span class="lbl" id="npKey">—</span><button class="btn" data-act="np-tr" data-d="1">+</button></div>`:''}
-      <div class="grp" title="Tamanho"><button class="btn" data-act="np-font" data-d="-2">A−</button><button class="btn" data-act="np-font" data-d="2">A+</button></div>
-      <div class="grp" title="Rolagem automática (espaço)"><button class="btn ${scrollOn?'on':''}" data-act="v-scroll">${scrollOn?'❚❚':'▶'}</button><span class="lbl m">${S.prefs.speed}</span><button class="btn" data-act="v-speed" data-d="-1">−</button><button class="btn" data-act="v-speed" data-d="1">+</button></div>
-      <button class="btn ${S.prefs.showChords?'on':''} hide-sm" data-act="np-chords">Cifra</button>
-      <button class="btn icon" data-act="np-focus" title="Tela cheia: só a cifra e as músicas (F)">⛶</button>
+      <div class="grp np-r2" title="Tamanho"><button class="btn" data-act="np-font" data-d="-2">A−</button><button class="btn" data-act="np-font" data-d="2">A+</button></div>
+      <span class="np-pad" id="npPad">${padBtnHTML()}</span>
+      <div class="grp np-r2" title="Rolagem automática (espaço)"><button class="btn ${scrollOn?'on':''}" data-act="v-scroll">${scrollOn?'❚❚':'▶'}</button><span class="lbl m">${S.prefs.speed}</span><button class="btn" data-act="v-speed" data-d="-1">−</button><button class="btn" data-act="v-speed" data-d="1">+</button></div>
+      <button class="btn np-r2 ${S.prefs.showChords?'on':''} hide-sm" data-act="np-chords">Cifra</button>
+      <button class="btn icon np-r2" data-act="np-focus" title="Tela cheia: só a cifra e as músicas (F)">⛶</button>
     </div>
     <button class="np-unfocus" data-act="np-focus" title="Sair da tela cheia (F)">✕</button>
+    <button class="np-padfab" id="npPadFab" data-act="pad-toggle" style="${PAD.used?'':'display:none'}">${PAD.on?'❚❚':'▶'}</button>
     <div class="np-strip" id="npSongs">${items.map((it,i)=>{const s=S.songs[it.songId];return `<button data-act="np-song" data-i="${i}" title="${i<9?'Tecla '+(i+1):''}"><span class="n">${i+1}</span><span class="t">${esc(s?s.title:'—')}</span>${s&&s.key?`<span class="k">${esc(keyAt(itemKey(it),it.transpose||0))}</span>`:''}</button>`}).join('')}</div>
     <div class="np-strip np-secs" id="npSecs"></div>
     <div class="np-body" id="vscroll">${items.map((_,i)=>npSongHTML(set,i)).join('')}<div class="np-end" id="npEnd"></div></div>
@@ -1597,6 +1726,7 @@ function npSync(force){
     document.getElementById('npSecs').innerHTML=an.map((a,k)=>`<button class="btn sm" data-act="np-sec" data-i="${k}" title="${k<9?'Setas ↑ ↓ ou pedal':''}">${esc(a.name)}</button>`).join('')||'';
     const set=S.sets[np.setId],e=npEntry(set,cur);const kEl=document.getElementById('npKey');
     if(kEl)kEl.textContent=e&&e.key?keyAt(e.key,e.semis):(e?(e.semis>0?'+':'')+e.semis:'—');
+    padFollowSong();
     const nm=i=>{const it=set.items[i];const s=it&&S.songs[it.songId];return s?`${i+1}. ${s.title}${itemKey(it)?' · '+keyAt(itemKey(it),it.transpose||0):''}`:'—'};
     document.getElementById('npPrevN').textContent=cur>0?nm(cur-1):'—';document.getElementById('npPrev').disabled=cur<=0;
     document.getElementById('npNextN').textContent=cur<set.items.length-1?nm(cur+1):'Fim do repertório';document.getElementById('npNext').disabled=cur>=set.items.length-1;
@@ -2781,6 +2911,8 @@ app.addEventListener('click',async ev=>{
     case 'set-add':openPicker();break;
     case 'noplay':{ev.stopPropagation();const set=S.sets[el.dataset.id];if(!set||!set.items.length)return;openNoPlay(set.id,i||0);break}
     case 'np-exit':exitNoPlay();break;
+    case 'pad-open':padOpen();break;
+    case 'pad-toggle':padToggle();break;
     case 'np-song':npGoSong(i,true);break;
     case 'np-sec':npGoSec(i,true);break;
     case 'np-prev':npGoSong(NP().cur-1,true);break;
