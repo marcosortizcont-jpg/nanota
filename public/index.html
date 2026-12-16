@@ -296,6 +296,60 @@ textarea.code{font-family:'JetBrains Mono',monospace;font-size:14px;line-height:
 .padpage .padbody{max-width:560px;margin:0 auto}.padhero .h-hi{display:flex;gap:10px;align-items:center}.padhero .h-hi svg{width:28px;height:28px;flex:none}.padhero{padding-bottom:22px}
 #padMini .pm-info svg{width:20px;height:20px;flex:none}#padMini .pm-info span{white-space:nowrap}
 .padpage .padplay{width:72px;height:72px;font-size:24px}.padpage .padnm{font-size:24px}
+/* ---- drum pads ---- */
+.drpage,.drcfg{max-width:1100px}
+.drhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}
+.drtitle{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.02em}.drtitle svg{width:26px;height:26px}
+.drhacts{display:flex;gap:10px;align-items:center}.drvol{display:flex;align-items:center;gap:6px;color:var(--muted)}.drvol svg{width:20px;height:20px}.drvol input{width:110px;accent-color:var(--accent)}
+.drwrap{display:flex;gap:12px;align-items:stretch}
+.drgrid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;touch-action:none;-webkit-user-select:none;user-select:none}
+.drpad{position:relative;min-height:150px;border:none;border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font:inherit;cursor:pointer;color:#101411;
+  background:radial-gradient(120% 90% at 20% 10%,rgba(255,255,255,.45),transparent 55%),linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 62%,#000));
+  box-shadow:0 14px 30px -16px var(--c),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -10px 22px -12px rgba(0,0,0,.35);transition:transform .07s ease,filter .15s ease,box-shadow .15s;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.drpad b{font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.1;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.drtop{display:flex;justify-content:space-between;width:100%;gap:6px}
+.drk{font:700 11px 'JetBrains Mono',monospace;background:rgba(0,0,0,.18);border-radius:6px;padding:2px 6px}
+.drm{font-size:11px;font-weight:700;background:rgba(255,255,255,.35);border-radius:99px;padding:2px 8px}
+.drpad.hit{transform:scale(.94);filter:brightness(1.3) saturate(1.1)}
+.drpad.on{box-shadow:0 0 0 3px #fff,0 0 34px -2px var(--c);animation:drpulse 1.1s ease-in-out infinite}
+@keyframes drpulse{50%{filter:brightness(1.22)}}
+.drpad.empty{background:var(--panel2);color:var(--muted);box-shadow:inset 0 0 0 2px var(--line);}.drpad.empty b{text-shadow:none;font-weight:600}.drpad.empty .drk{background:var(--panel)}
+.drbanks{display:flex;flex-direction:column;gap:10px;width:58px;flex:none}
+.drbanks button{flex:1;min-height:44px;border-radius:16px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:800 20px 'JetBrains Mono',monospace;position:relative;-webkit-tap-highlight-color:transparent}
+.drbanks button.on{background:var(--accent);color:var(--accentText);border-color:var(--accent);box-shadow:0 8px 20px -10px var(--accent)}
+.drbanks button.live:not(.on)::after{content:'';position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.drbanks .drstop{font-size:16px;color:var(--danger)}.drbanks .drstop.live{background:var(--danger);color:#fff;border-color:var(--danger)}
+@media (hover:none){.drk{display:none}}
+@media (max-width:640px){
+  .drpage .drgrid{grid-template-columns:repeat(2,1fr);gap:10px}
+  .drpage .drpad{min-height:max(92px,calc((100dvh - 330px)/4))}
+  .drpage .drbanks{width:50px}.drtitle{font-size:20px}.drvol input{width:80px}
+}
+/* janela no NoPlay: fica embaixo, sem escurecer a cifra */
+.drsheet{position:fixed;left:0;right:0;bottom:0;z-index:55;pointer-events:none;display:flex;justify-content:center}
+.drcard{pointer-events:auto;width:min(900px,100%);background:var(--panel);border-radius:24px 24px 0 0;padding:10px 12px max(12px,env(safe-area-inset-bottom));box-shadow:0 -18px 50px -16px rgba(0,0,0,.55);animation:padup .2s ease}
+.drshd{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px}.drshd b{display:flex;gap:8px;align-items:center;font-size:15px;white-space:nowrap;overflow:hidden}.drshd svg{width:18px;height:18px}
+.drwrap.compact{gap:8px}.compact .drgrid{gap:8px}.compact .drpad{min-height:clamp(78px,12vh,120px);border-radius:18px;padding:9px 10px}.compact .drpad b{font-size:14px}
+.compact .drbanks{flex-direction:column;gap:6px;width:46px}.compact .drbanks button{min-height:30px;font-size:16px;border-radius:12px}
+body.dropen #vscroll{padding-bottom:calc(min(42vh,360px) + 40px)}
+.npdr.on{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+/* configuração */
+.drctabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.drctabs button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:14px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit}
+.drctabs button b{font:800 18px 'JetBrains Mono',monospace}.drctabs button small{font-size:11px;opacity:.75;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drctabs button.on{background:var(--accent);color:var(--accentText);border-color:var(--accent)}
+.drcrow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}.drcrow label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1;min-width:200px}
+.drclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.drcpad{background:var(--panel);border-radius:18px;padding:12px;box-shadow:var(--shadow);border-left:6px solid var(--c);display:flex;flex-direction:column;gap:8px}
+.drcn{display:flex;gap:8px;align-items:center}.drcn input{flex:1}
+.drsw{width:38px;height:38px;border-radius:12px;border:none;background:var(--c);color:#101411;font:800 16px 'JetBrains Mono',monospace;flex:none}
+.drcb{display:flex;gap:6px;flex-wrap:wrap}.drcm{display:flex;gap:10px;align-items:center}.drcm select{flex:1}.drcv{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted)}.drcv input{width:110px;accent-color:var(--accent)}
+.drcst{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drcfg input:not([type]),.drcfg input[type=text],.drcfg select{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 12px;font:inherit;min-width:0}
+.drcfg input:not([type]):focus,.drcfg select:focus{outline:none;border-color:var(--accent)}
+.drm{white-space:nowrap}.compact .drm{font-size:10px;padding:1px 6px}
+@media (min-width:641px){.drpage .drpad{min-height:clamp(150px,calc((100vh - 250px)/2),300px)}.drpage .drpad b{font-size:20px}}
+@media (max-width:640px){.drpage .drhead .hint .hide-sm{display:none}}
 #padMini{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:99px;padding:5px 5px 5px 8px;max-width:calc(100% - 24px)}
 @media (min-width:641px){#padMini{bottom:20px;left:auto;right:20px;transform:none}}
 #padMini .pm-info{display:flex;align-items:center;gap:9px;background:none;border:none;color:var(--text);text-align:left;font:inherit;cursor:pointer;padding:2px 6px}
@@ -1024,7 +1078,7 @@ function applyTheme(){const d=document.documentElement;d.dataset.theme=S.prefs.t
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(d).getPropertyValue('--bg').trim()||'#0c100d'}
 
 /* ícones de linha (no lugar de emojis na navegação) */
-const IC=(()=>{const w=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{wave:w('<path d="M3 12h1M7 9v6M11 5v14M15 8v8M19 10v4M22 12h-1"/>'),
+const IC=(()=>{const w=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return{grid:w('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),vol:w('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>'),wave:w('<path d="M3 12h1M7 9v6M11 5v14M15 8v8M19 10v4M22 12h-1"/>'),
   music:w('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
   list:w('<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
   mic:w('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>'),
@@ -1051,7 +1105,8 @@ function heroHTML(kind){
     :`<button class="qa main" data-act="new-song"><i>${IC.plus}</i><span>Nova música</span></button>
       <button class="qa" data-act="import-song"><i>${IC.import}</i><span>Importar</span></button>
       <button class="qa" data-act="tab-sets"><i>${IC.list}</i><span>Repertórios</span></button>
-      <button class="qa" data-act="tab-pad"><i>${IC.wave}</i><span>Pad</span></button>`;
+      <button class="qa" data-act="tab-pad"><i>${IC.wave}</i><span>Pad</span></button>
+      <button class="qa" data-act="tab-drums"><i>${IC.grid}</i><span>Drums</span></button>`;
   return `<section class="hero"><div class="h-hi">${hi}${fn?', '+esc(fn):''}</div>
     <div class="h-sub">${nS} música${nS===1?'':'s'} · ${nR} repertório${nR===1?'':'s'}</div>
     <div class="h-acts">${acts}${site?`<a class="qa" href="/ao-vivo.html"><i>${IC.mic}</i><span>Ao vivo</span></a><a class="qa" href="/separar.html"><i>${IC.sliders}</i><span>Separar</span></a>`:''}</div></section>`;
@@ -1061,14 +1116,14 @@ function bottomNav(active){
   return `<nav class="bnav"><button data-act="tab-library" class="${active==='library'?'act':''}">${IC.music}<span>Músicas</span></button>
     <button data-act="tab-sets" class="${active==='sets'?'act':''}">${IC.list}<span>Repertórios</span></button>
     <button data-act="tab-pad" class="${active==='pad'?'act':''}">${IC.wave}<span>Pad</span></button>
-    ${site?`<a href="/ao-vivo.html">${IC.mic}<span>Ao vivo</span></a>`:''}
+    <button data-act="tab-drums" class="${active==='drums'?'act':''}">${IC.grid}<span>Drums</span></button>
     ${me?`<button data-act="account">${IC.user}<span>Conta</span></button>`:`<button data-act="backup">${IC.backup}<span>Backup</span></button>`}</nav>`;
 }
 
 /* ============ Render principal ============ */
 function render(){
   applyTheme();
-  if(S.view==='auth') return;setTimeout(padMini,0);
+  if(S.view==='auth') return;setTimeout(padMini,0);if(S.view!=='noplay')drCloseSheet();DR.kbd=!!document.querySelector('.drsheet');
   if(S.view!=='viewer'&&S.view!=='noplay') stopScroll(),releaseWake();
   if(S.view==='library') return renderLibrary();
   if(S.view==='sets') return renderSets();
@@ -1077,6 +1132,8 @@ function render(){
   if(S.view==='viewer') return renderViewer();
   if(S.view==='noplay') return renderNoPlay();
   if(S.view==='pad') return renderPad();
+  if(S.view==='drums') return renderDrums();
+  if(S.view==='drumcfg') return renderDrumCfg();
 }
 function onData(){
   if(S.view==='auth') return;
@@ -1090,7 +1147,7 @@ function onData(){
 function topbar(active){
   return bottomNav(active)+`<div class="top"><div class="in">
     <div class="logo"><span class="dot">♯</span>NaNota</div>
-    <nav class="tabs"><button data-act="tab-library" class="${active==='library'?'act':''}">Músicas</button><button data-act="tab-sets" class="${active==='sets'?'act':''}">Repertórios</button><button data-act="tab-pad" class="${active==='pad'?'act':''}">Pad</button></nav>
+    <nav class="tabs"><button data-act="tab-library" class="${active==='library'?'act':''}">Músicas</button><button data-act="tab-sets" class="${active==='sets'?'act':''}">Repertórios</button><button data-act="tab-pad" class="${active==='pad'?'act':''}">Pad</button><button data-act="tab-drums" class="${active==='drums'?'act':''}">Drums</button></nav>
     <div class="sp"></div>
     <div id="status" class="status"></div>
     <button class="btn ghost icon" data-act="accent" title="Cor do app: ${(ACCENTS.find(a=>a[0]===(S.prefs.accent||'verde'))||ACCENTS[0])[1]} (toque para trocar)">${IC.palette}</button>
@@ -1544,7 +1601,7 @@ function openNoPlay(setId,idx){
   setTimeout(()=>npGoSong(S.np.cur,false),30);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{})}catch(e){}
 }
-function exitNoPlay(){document.querySelectorAll('.padsheet').forEach(x=>x.remove());stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
+function exitNoPlay(){drCloseSheet();document.querySelectorAll('.padsheet').forEach(x=>x.remove());stopScroll();releaseWake();try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}S.setId=S.np.setId;S.view='set';render()}
 function npEntry(set,i){
   const it=set.items[i],song=S.songs[it.songId];if(!song)return null;
   const semis=it.transpose||0,content=it.content!=null?it.content:song.content,notes=it.notes!=null?it.notes:(song.notes||'');
@@ -1817,12 +1874,181 @@ function renderPad(){
 /* ---- mini player: aparece nas outras telas enquanto o pad existe ---- */
 function padMini(){
   let m=document.getElementById('padMini');
-  const show=PAD.used&&S.view!=='noplay'&&S.view!=='pad';
-  if(!show){if(m)m.remove();return}
+  const hid=S.view==='noplay'||S.view==='pad'||S.view==='drums'||S.view==='drumcfg';
+  const showPad=PAD.used&&!hid,showDr=DR.active.size>0&&!hid;
+  if(!showPad&&!showDr){if(m)m.remove();return}
   if(!m){m=document.createElement('div');m.id='padMini';document.body.appendChild(m);
-    m.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;if(b.dataset.pm==='t')padToggle();else{S.view='pad';render()}})}
+    m.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(!b)return;const a=b.dataset.pm;if(a==='t')padToggle();else if(a==='ds')drStopAll();else if(a==='do'){S.view='drums';render()}else{S.view='pad';render()}})}
   const c=padCfg(),st=PAD_STYLES.find(x=>x[0]===c.style);
-  m.innerHTML=`<button data-pm="o" class="pm-info">${IC.wave}<span><b>Pad ${esc(PAD_KEYS[c.key])}${c.mode==='menor'?' menor':c.mode==='aberto'?' (sem terça)':' maior'}</b><small>${esc(st?st[1]:'')} · ${PAD.busy?'carregando…':PAD.on?'tocando':'pausado'}</small></span></button><button data-pm="t" class="pm-t${PAD.on?' on':''}">${PAD.on?'❚❚':'▶'}</button>`;
+  m.innerHTML=(showPad?`<button data-pm="o" class="pm-info">${IC.wave}<span><b>Pad ${esc(PAD_KEYS[c.key])}${c.mode==='menor'?' menor':c.mode==='aberto'?' (sem terça)':' maior'}</b><small>${esc(st?st[1]:'')} · ${PAD.busy?'carregando…':PAD.on?'tocando':'pausado'}</small></span></button><button data-pm="t" class="pm-t${PAD.on?' on':''}">${PAD.on?'❚❚':'▶'}</button>`:'')
+    +(showDr?`<button data-pm="do" class="pm-info">${IC.grid}<span><b>Drums</b><small>${DR.active.size} tocando</small></span></button><button data-pm="ds" class="pm-t on" title="Parar drums">■</button>`:'');
+}
+/* ===================== DRUM PADS ===================== */
+const DR_COLORS=['#f6b73c','#ff7a59','#a78bfa','#38bdf8','#34d399','#b5e550','#fb7185','#cbd5e1'];
+const DR_KEYS=['Q','W','E','R','A','S','D','F'];
+const DR_BUILTIN=[['kick','Kick'],['snare','Caixa'],['clap','Palmas'],['hat','Chimbal'],['tom','Tom'],['boom','Impacto'],['riser','Riser'],['rev','Reverse']];
+const DR_MODES=[['one','Toca inteiro'],['loop','Loop (liga/desliga)'],['hold','Enquanto segura']];
+const DR={dec:{},syn:{},active:new Map(),out:null,kbd:false};
+function drBlankBank(b){return {name:'Banco '+(b+1),pads:[...Array(8)].map((_,i)=>({name:'',src:'',color:i,mode:'one',vol:1}))}}
+function drKit(bank){bank.name='Kit básico';bank.pads=DR_BUILTIN.map(([k,n],i)=>({name:n,src:'builtin:'+k,color:i,mode:'one',vol:k==='hat'?.7:1}))}
+function drCfg(){let d=S.prefs.drums;if(!d||!Array.isArray(d.banks)){d=S.prefs.drums={bank:0,vol:.85,banks:[...Array(5)].map((_,b)=>drBlankBank(b))};drKit(d.banks[0])}return d}
+/* --- áudios importados ficam neste aparelho (IndexedDB) --- */
+let _drdb;function drDB(){return _drdb||(_drdb=new Promise((ok,bad)=>{const r=indexedDB.open('nanota-drums',1);r.onupgradeneeded=()=>r.result.createObjectStore('a');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error)}))}
+function drIdb(mode,fn){return drDB().then(db=>new Promise((ok,bad)=>{const tx=db.transaction('a',mode);const q=fn(tx.objectStore('a'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>bad(tx.error)}))}
+function drCtx(){const C=padEnsure();if(C.state==='suspended')C.resume();if(!DR.out){DR.out=C.createGain();DR.out.gain.value=drCfg().vol;DR.out.connect(C.destination)}return C}
+function drDecode(C,ab){return new Promise((ok,bad)=>{const q=C.decodeAudioData(ab,ok,bad);if(q&&q.then)q.then(ok,bad)})}
+/* --- kit padrão gerado no aparelho --- */
+function drSynth(kind){
+  if(DR.syn[kind])return DR.syn[kind];
+  const sr=44100,len={kick:.7,snare:.45,clap:.6,hat:.18,tom:.8,boom:4.5,riser:4.2,rev:3.2}[kind]||1;
+  const C=new OfflineAudioContext(2,Math.ceil(sr*len),sr),t=0;
+  const noise=(d)=>{const b=C.createBuffer(1,Math.ceil(sr*d),sr),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=C.createBufferSource();s.buffer=b;return s};
+  const env=(g,a,peak,dec,at)=>{at=at||0;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(peak,at+a);g.gain.exponentialRampToValueAtTime(.0008,at+a+dec)};
+  const out=C.createGain();out.connect(C.destination);
+  const tone=(f0,f1,dec,vol,at,type)=>{const o=C.createOscillator(),g=C.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,at||0);o.frequency.exponentialRampToValueAtTime(f1,(at||0)+dec*.6);env(g,.002,vol,dec,at);o.connect(g);g.connect(out);o.start(at||0);o.stop((at||0)+dec+.05)};
+  const nz=(type,f,q,dec,vol,at)=>{const s=noise(dec+.1),b=C.createBiquadFilter(),g=C.createGain();b.type=type;b.frequency.value=f;b.Q.value=q;env(g,.001,vol,dec,at);s.connect(b);b.connect(g);g.connect(out);s.start(at||0)};
+  if(kind==='kick'){tone(160,42,.55,1);nz('highpass',3000,.7,.012,.25)}
+  else if(kind==='snare'){tone(200,160,.14,.55,0,'triangle');nz('bandpass',2200,.8,.28,.9);nz('highpass',6000,.5,.15,.35)}
+  else if(kind==='clap'){[0,.011,.023].forEach(a=>nz('bandpass',1300,1.4,.03,.9,a));nz('bandpass',1200,1.1,.38,.7,.032)}
+  else if(kind==='hat'){nz('highpass',7500,.6,.07,.8)}
+  else if(kind==='tom'){tone(140,85,.7,.9);nz('lowpass',1200,.6,.05,.2)}
+  else if(kind==='boom'){tone(90,28,3.2,1);tone(55,30,3.8,.6,0,'triangle');nz('lowpass',500,.6,2.8,.55);nz('bandpass',1800,.5,1.2,.18)}
+  else if(kind==='riser'){const s=noise(len),b=C.createBiquadFilter(),g=C.createGain();b.type='bandpass';b.Q.value=2.2;b.frequency.setValueAtTime(250,0);b.frequency.exponentialRampToValueAtTime(7000,len-.15);
+    g.gain.setValueAtTime(.001,0);g.gain.exponentialRampToValueAtTime(.8,len-.12);g.gain.linearRampToValueAtTime(0,len);s.connect(b);b.connect(g);g.connect(out);s.start(0);
+    const o=C.createOscillator(),og=C.createGain();o.type='sawtooth';o.frequency.setValueAtTime(110,0);o.frequency.exponentialRampToValueAtTime(880,len-.1);og.gain.setValueAtTime(.0005,0);og.gain.exponentialRampToValueAtTime(.12,len-.12);og.gain.linearRampToValueAtTime(0,len);const lp=C.createBiquadFilter();lp.frequency.value=2500;o.connect(lp);lp.connect(og);og.connect(out);o.start(0)}
+  else if(kind==='rev'){nz('highpass',5000,.5,len-.1,.9);nz('bandpass',9000,.8,len-.1,.4)}
+  const p=C.startRendering().then(b=>{if(kind==='rev'){for(let ch=0;ch<b.numberOfChannels;ch++)b.getChannelData(ch).reverse()}
+    if(kind==='boom'||kind==='clap'||kind==='snare'){ // um pouco de ambiência
+      for(let ch=0;ch<2;ch++){const x=b.getChannelData(ch),dl=Math.floor(sr*(ch?.037:.029));for(let i=dl;i<x.length;i++)x[i]+=x[i-dl]*.28}}
+    return b});
+  DR.syn[kind]=p;return p;
+}
+function drKey(b,i,p){return b+'-'+i+'-'+p.src}
+function drLoad(b,i){
+  const p=drCfg().banks[b].pads[i];if(!p||!p.src)return Promise.resolve(null);const k=drKey(b,i,p);
+  if(DR.dec[k])return Promise.resolve(DR.dec[k]);
+  let pr;
+  if(p.src.startsWith('builtin:'))pr=drSynth(p.src.slice(8));
+  else{const C=drCtx();pr=drIdb('readonly',st=>st.get('b'+b+'p'+i)).then(rec=>{if(!rec)throw new Error('áudio não encontrado neste aparelho');return drDecode(C,rec.data.slice(0))})}
+  return pr.then(buf=>{DR.dec[k]=buf;return buf}).catch(e=>{console.warn('drum',e);return null});
+}
+function drPreload(b){const d=drCfg();for(let i=0;i<8;i++)drLoad(b==null?d.bank:b,i)}
+function drHit(i){
+  const C=drCtx(),d=drCfg(),b=d.bank,p=d.banks[b].pads[i];if(!p||!p.src)return;
+  const id=b+'-'+i,cur=DR.active.get(id);
+  if(p.mode==='loop'&&cur){drStop(id,.25);return}
+  if(cur)drStop(id,.02);
+  const play=buf=>{if(!buf)return toast('Esse pad está sem áudio válido. Confira na configuração.');
+    const src=C.createBufferSource(),g=C.createGain();src.buffer=buf;src.loop=p.mode==='loop';g.gain.value=p.vol;src.connect(g);g.connect(DR.out);src.start();
+    const a={src,g,mode:p.mode};DR.active.set(id,a);src.onended=()=>{if(DR.active.get(id)===a){DR.active.delete(id);drLights()}};drLights()};
+  const k=drKey(b,i,p);if(DR.dec[k])play(DR.dec[k]);else drLoad(b,i).then(play);
+}
+function drRelease(i){const d=drCfg(),p=d.banks[d.bank].pads[i];if(p&&p.mode==='hold')drStop(d.bank+'-'+i,.08)}
+function drStop(id,f){const a=DR.active.get(id);if(!a)return;DR.active.delete(id);const t=DR.out.context.currentTime;a.g.gain.cancelScheduledValues(t);a.g.gain.setValueAtTime(a.g.gain.value,t);a.g.gain.linearRampToValueAtTime(0,t+f);try{a.src.stop(t+f+.02)}catch(e){}drLights()}
+function drStopAll(){[...DR.active.keys()].forEach(k=>drStop(k,.35))}
+function drLights(){const d=drCfg();document.querySelectorAll('.drpad').forEach(el=>el.classList.toggle('on',DR.active.has(d.bank+'-'+el.dataset.i)));
+  document.querySelectorAll('.drbanks [data-b]').forEach(el=>el.classList.toggle('live',[...DR.active.keys()].some(k=>k.startsWith(el.dataset.b+'-'))));
+  document.querySelectorAll('.drstop').forEach(el=>el.classList.toggle('live',DR.active.size>0));try{padMini()}catch(e){}}
+function drGridHTML(compact){
+  const d=drCfg(),bk=d.banks[d.bank];
+  return `<div class="drwrap${compact?' compact':''}">
+    <div class="drgrid">${bk.pads.map((p,i)=>`<button class="drpad${p.src?'':' empty'}${DR.active.has(d.bank+'-'+i)?' on':''}" data-i="${i}" style="--c:${DR_COLORS[p.color%8]}">
+      <span class="drtop"><span class="drk">${DR_KEYS[i]}</span>${p.mode==='loop'?'<span class="drm">⟳ loop</span>':p.mode==='hold'?'<span class="drm">segurar</span>':''}</span>
+      <b>${esc(p.name||(p.src?'Pad '+(i+1):'Vazio'))}</b></button>`).join('')}</div>
+    <div class="drbanks">${d.banks.map((x,b)=>`<button data-dr="bank" data-b="${b}" class="${b===d.bank?'on':''}" title="${esc(x.name)}">${b+1}</button>`).join('')}
+      <button data-dr="stop" class="drstop${DR.active.size?' live':''}" title="Parar tudo">■</button></div></div>`;
+}
+function drRefresh(){document.querySelectorAll('.drhost').forEach(h=>{h.innerHTML=drGridHTML(h.dataset.compact==='1')});document.querySelectorAll('.drbname').forEach(e=>e.textContent=drCfg().banks[drCfg().bank].name)}
+function drBank(b){const d=drCfg();if(b<0||b>4)return;d.bank=b;try{savePrefs()}catch(e){}drRefresh();drPreload(b)}
+function drBind(root){
+  root.addEventListener('pointerdown',e=>{const pd=e.target.closest('.drpad');if(!pd||!root.contains(pd))return;e.preventDefault();
+    try{pd.setPointerCapture(e.pointerId)}catch(_){}
+    if(pd.classList.contains('empty')){toast('Pad vazio: importe um áudio em Drums › Configurar.');return}
+    pd.classList.add('hit');setTimeout(()=>pd.classList.remove('hit'),110);drHit(+pd.dataset.i)});
+  const up=e=>{const pd=e.target.closest('.drpad');if(pd)drRelease(+pd.dataset.i)};
+  root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
+  root.addEventListener('contextmenu',e=>{if(e.target.closest('.drpad'))e.preventDefault()});
+  root.addEventListener('click',e=>{const b=e.target.closest('[data-dr]');if(!b)return;
+    if(b.dataset.dr==='bank')drBank(+b.dataset.b);
+    if(b.dataset.dr==='stop')drStopAll();});
+}
+document.addEventListener('keydown',e=>{
+  if(!DR.kbd||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  const k=e.key.toUpperCase(),i=DR_KEYS.indexOf(k);
+  if(i>=0){e.preventDefault();e.stopPropagation();document.querySelectorAll(`.drpad[data-i="${i}"]`).forEach(p=>{p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),110)});drHit(i);return}
+  if(/^[1-5]$/.test(e.key)){e.preventDefault();e.stopPropagation();drBank(+e.key-1)}
+},true);
+document.addEventListener('keyup',e=>{if(!DR.kbd)return;const i=DR_KEYS.indexOf(e.key.toUpperCase());if(i>=0)drRelease(i)},true);
+/* --- tela Drums --- */
+function renderDrums(){
+  const d=drCfg();DR.kbd=true;
+  app.innerHTML=topbar('drums')+`<div class="wrap drpage">
+    <div class="drhead"><div><div class="drtitle">${IC.grid} Drum pads</div><div class="hint"><span class="drbname">${esc(d.banks[d.bank].name)}</span><span class="hide-sm"> · teclas Q W E R / A S D F e 1 a 5 para os bancos</span></div></div>
+      <div class="drhacts"><label class="drvol" title="Volume geral">${IC.vol||'🔊'}<input type="range" min="0" max="100" value="${Math.round(d.vol*100)}" data-drv></label>
+      <button class="btn" data-act="drum-cfg">${IC.sliders} Configurar</button></div></div>
+    <div class="drhost" data-compact="0">${drGridHTML(false)}</div></div>`;
+  const root=app.querySelector('.drpage');drBind(root);
+  root.querySelector('[data-drv]').addEventListener('input',e=>{d.vol=e.target.value/100;if(DR.out)DR.out.gain.setTargetAtTime(d.vol,DR.out.context.currentTime,.05)});
+  root.querySelector('[data-drv]').addEventListener('change',()=>{try{savePrefs()}catch(e){}});
+  drPreload();
+}
+/* --- janela por cima do NoPlay (não bloqueia a cifra) --- */
+function drOpenSheet(){
+  if(document.querySelector('.drsheet'))return drCloseSheet();
+  const ov=document.createElement('div');ov.className='drsheet';
+  ov.innerHTML=`<div class="drcard"><div class="drshd"><b>${IC.grid} Drums · <span class="drbname">${esc(drCfg().banks[drCfg().bank].name)}</span></b><button class="btn ghost icon" data-x title="Fechar (os loops continuam)">✕</button></div>
+    <div class="drhost" data-compact="1">${drGridHTML(true)}</div></div>`;
+  document.body.appendChild(ov);document.body.classList.add('dropen');DR.kbd=true;
+  drBind(ov);ov.querySelector('[data-x]').addEventListener('click',drCloseSheet);drPreload();
+  const b=document.getElementById('npDrBtn');if(b)b.classList.add('on');
+}
+function drCloseSheet(){document.querySelectorAll('.drsheet').forEach(x=>x.remove());document.body.classList.remove('dropen');if(S.view!=='drums')DR.kbd=false;const b=document.getElementById('npDrBtn');if(b)b.classList.remove('on')}
+/* --- configuração dos bancos --- */
+function renderDrumCfg(){
+  const d=drCfg(),b=d.cfgBank==null?d.bank:d.cfgBank,bk=d.banks[b];DR.kbd=false;
+  app.innerHTML=topbar('drums')+`<div class="wrap drcfg">
+    <div class="drhead"><div><button class="btn ghost sm" data-act="tab-drums">← Drum pads</button><div class="drtitle">${IC.sliders} Configurar bancos</div></div></div>
+    <div class="drctabs">${d.banks.map((x,i)=>`<button data-dc="bank" data-b="${i}" class="${i===b?'on':''}"><b>${i+1}</b><small>${esc(x.name)}</small></button>`).join('')}</div>
+    <div class="drcrow"><label>Nome do banco <input data-dc="bname" value="${esc(bk.name)}" maxlength="30"></label>
+      <button class="btn sm" data-dc="kit">Colocar kit básico neste banco</button></div>
+    <div class="drclist">${bk.pads.map((p,i)=>{const st=!p.src?'Sem áudio':p.src.startsWith('builtin:')?'Som do kit básico':('Arquivo: '+(p.file||'importado'));
+      return `<div class="drcpad" style="--c:${DR_COLORS[p.color%8]}">
+        <div class="drcn"><button class="drsw" data-dc="color" data-i="${i}" title="Trocar cor">${i+1}</button><input data-dc="name" data-i="${i}" value="${esc(p.name)}" placeholder="Nome do pad ${i+1}" maxlength="18"></div>
+        <div class="hint drcst">${esc(st)}</div>
+        <div class="drcb"><button class="btn sm primary" data-dc="import" data-i="${i}">${IC.import} Importar áudio</button>
+          <button class="btn sm" data-dc="test" data-i="${i}" ${p.src?'':'disabled'}>▶ Testar</button>
+          <button class="btn sm" data-dc="clear" data-i="${i}" ${p.src?'':'disabled'}>Remover</button></div>
+        <div class="drcm"><select data-dc="mode" data-i="${i}">${DR_MODES.map(([m,n])=>`<option value="${m}" ${p.mode===m?'selected':''}>${n}</option>`).join('')}</select>
+          <label class="drcv">Vol <input type="range" min="0" max="150" value="${Math.round(p.vol*100)}" data-dc="vol" data-i="${i}"></label></div></div>`}).join('')}</div>
+    <p class="hint">Aceita MP3, WAV, M4A e OGG (até 25 MB cada). Os áudios ficam guardados neste aparelho e funcionam sem internet. <b>Loop</b>: toque para ligar e de novo para desligar. <b>Enquanto segura</b>: soa só enquanto o dedo estiver no pad.</p>
+    <input type="file" id="drFile" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg" hidden></div>`;
+  const root=app.querySelector('.drcfg'),save=()=>{try{savePrefs()}catch(e){}};let target=null;
+  root.addEventListener('click',e=>{const el=e.target.closest('[data-dc]');if(!el||el.tagName==='INPUT'||el.tagName==='SELECT')return;const a=el.dataset.dc,i=+el.dataset.i,p=bk.pads[i];
+    if(a==='bank'){d.cfgBank=+el.dataset.b;return renderDrumCfg()}
+    if(a==='color'){p.color=(p.color+1)%8;save();return renderDrumCfg()}
+    if(a==='import'){target=i;const f=root.querySelector('#drFile');f.value='';f.click()}
+    if(a==='test'){const was=d.bank;d.bank=b;drHit(i);d.bank=was}
+    if(a==='clear'){if(p.src&&!p.src.startsWith('builtin:'))drIdb('readwrite',st=>st.delete('b'+b+'p'+i));p.src='';p.file='';save();renderDrumCfg()}
+    if(a==='kit'){if(!confirmKit())return;bk.pads.forEach((p,j)=>{if(p.src&&!p.src.startsWith('builtin:'))drIdb('readwrite',st=>st.delete('b'+b+'p'+j))});drKit(bk);save();renderDrumCfg()}
+  });
+  function confirmKit(){return bk.pads.every(p=>!p.src||p.src.startsWith('builtin:'))||window.confirm('Trocar todos os pads deste banco pelo kit básico? Os áudios importados aqui serão removidos.')}
+  root.addEventListener('input',e=>{const el=e.target,a=el.dataset.dc,i=+el.dataset.i;
+    if(a==='bname'){bk.name=el.value||('Banco '+(b+1))}
+    if(a==='name')bk.pads[i].name=el.value;
+    if(a==='vol')bk.pads[i].vol=el.value/100;});
+  root.addEventListener('change',e=>{const el=e.target,a=el.dataset.dc,i=+el.dataset.i;
+    if(a==='mode'){bk.pads[i].mode=el.value}
+    if(el.id==='drFile'&&el.files[0]&&target!=null)return drImport(b,target,el.files[0]);
+    save();if(a==='bname')renderDrumCfg()});
+}
+async function drImport(b,i,file){
+  if(file.size>25*1024*1024)return toast('Arquivo grande demais (máximo 25 MB).');
+  try{
+    const ab=await file.arrayBuffer(),C=drCtx();await drDecode(C,ab.slice(0));
+    await drIdb('readwrite',st=>st.put({data:ab,name:file.name,type:file.type},'b'+b+'p'+i));
+    const p=drCfg().banks[b].pads[i];p.src='file:'+Date.now();p.file=file.name;if(!p.name)p.name=file.name.replace(/\.[^.]+$/,'').slice(0,18);
+    try{savePrefs()}catch(e){}toast('Áudio importado no pad '+(i+1)+'.');renderDrumCfg();
+  }catch(e){toast('Não consegui abrir esse áudio. Tente MP3 ou WAV.')}
 }
 function renderNoPlay(){
   const np=S.np,set=S.sets[np.setId];if(!set){S.view='sets';return render()}
@@ -1834,6 +2060,7 @@ function renderNoPlay(){
       <div class="np-brand"><i>▶</i>NoPlay</div><div class="np-set">${esc(set.name||'')}</div>
       ${P('transpose')?`<div class="grp" title="Tom da música atual"><button class="btn" data-act="np-tr" data-d="-1">−</button><span class="lbl" id="npKey">—</span><button class="btn" data-act="np-tr" data-d="1">+</button></div>`:''}
       <div class="grp np-r2" title="Tamanho"><button class="btn" data-act="np-font" data-d="-2">A−</button><button class="btn" data-act="np-font" data-d="2">A+</button></div>
+      <button class="btn np-r2 npdr" id="npDrBtn" data-act="drum-open" title="Drum pads">${IC.grid}<span class="pnm"> Drums</span></button>
       <span class="np-pad" id="npPad">${padBtnHTML()}</span>
       <div class="grp np-r2" title="Rolagem automática (espaço)"><button class="btn ${scrollOn?'on':''}" data-act="v-scroll">${scrollOn?'❚❚':'▶'}</button><span class="lbl m">${S.prefs.speed}</span><button class="btn" data-act="v-speed" data-d="-1">−</button><button class="btn" data-act="v-speed" data-d="1">+</button></div>
       <button class="btn np-r2 ${S.prefs.showChords?'on':''} hide-sm" data-act="np-chords">Cifra</button>
@@ -3072,6 +3299,9 @@ app.addEventListener('click',async ev=>{
     case 'tab-library':S.view='library';render();break;
     case 'tab-sets':S.view='sets';render();break;
     case 'tab-pad':S.view='pad';render();break;
+    case 'tab-drums':S.view='drums';render();break;
+    case 'drum-cfg':S.view='drumcfg';render();break;
+    case 'drum-open':drOpenSheet();break;
     case 'theme':S.prefs.theme=S.prefs.theme==='dark'?'light':'dark';savePrefs();render();break;
     case 'accent':{const i=ACCENTS.findIndex(a=>a[0]===(S.prefs.accent||'verde'));const n=ACCENTS[(i+1)%ACCENTS.length];S.prefs.accent=n[0];savePrefs();render();toast('Cor do app: '+n[1]);break}
     case 'backup':openBackup();break;
